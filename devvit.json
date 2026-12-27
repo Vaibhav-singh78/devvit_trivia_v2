@@ -1,0 +1,82 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "chronicle-shift",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create a new post",
+        "description": "chronicle-shift",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      }
+    ]
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scheduler": {
+    "tasks": {
+      "content-sync": {
+        "endpoint": "/internal/cron/content-sync",
+        "cron": "0 */12 * * *"
+      }
+    }
+  },
+  "settings": {
+    "global": {
+      "rdbmsApiBase": {
+        "type": "string",
+        "label": "RDBMS API base URL",
+        "helpText": "Full base URL of the quiz-content service, e.g. https://<PROJECT_REF>.supabase.co/functions/v1/smooth-endpoint/rdbms-api",
+        "defaultValue": "https://gqeavtismavgozppqxpi.supabase.co/functions/v1/smooth-endpoint/rdbms-api"
+      },
+      "rdbmsApiToken": {
+        "type": "string",
+        "label": "RDBMS API token",
+        "helpText": "Shared secret sent as Authorization: Bearer <token> on every content request. Set with: npx devvit settings set rdbmsApiToken",
+        "isSecret": true
+      },
+      "appDomainId": {
+        "type": "string",
+        "label": "App domain id",
+        "helpText": "Domain id sent as a query parameter on every content request. Set with: npx devvit settings set appDomainId"
+      },
+      "publishableKey": {
+        "type": "string",
+        "label": "Supabase publishable key",
+        "helpText": "Supabase publishable key sent as the apikey header on every content request. Set with: npx devvit settings set publishableKey"
+      }
+    }
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "chronicle_shift_dev"
+  },
+  "permissions": {
+    "redis": true,
+    "http": {
+      "enable": true,
+      "domains": ["supabase.co"]
+    }
+  }
+}

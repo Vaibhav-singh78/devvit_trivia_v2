@@ -1,33 +1,17 @@
------ keys -----
+# Redis key registry
 
-key progress {
-redistype : array
-interpreted : 2 dimensional array with row major(3 rows)
-}
+Single source of truth: the `keys` builders in `src/shared/schema.ts`.
+Every key is installation-scoped (per subreddit) — no global or cross-install
+keys; cross-community data would live behind the HTTP content service.
 
-key question{
-redistype : JSON
-interpreted as jSon
-fields{
-question:string;
-answer:string;
-set_index:number;
-image_url:string;
-timeOut:number;
-level:number;
-}
-}
-
-key questionSet {
-noOfquestion:number;
-title:string;
-desc:string;
-}
-
-key domain{
-id:number;
-title:string;
-desc:string;
-}
-
----- key identifier collective pattern -----
+| Builder | Type | Shape |
+| --- | --- | --- |
+| `domains()` | hash | field `domainId` → JSON `Domain` |
+| `qsets()` | hash | field `setId` → JSON `QuestionSet` |
+| `adhoc()` | hash | field `adhocSetId` → JSON `AdhocSet` (server-side, no RDBMS row) |
+| `adhocRefs(adhocSetId)` | zset | member `{setId}:{set_index}`, score `added_at` (epoch s) — daily 10-day window |
+| `questions(setId)` | hash | field `questionIndex` → JSON `Question`; TTL 24 h (RDBMS cache) |
+| `answered(userId, setId, questionIndex)` | string | `AnswerFlag`: `c` correct in time / `w` wrong in time / `t` timer expired; absent = not visited |
+| `user(userId)` | hash | `lifetime_score`, `games_played`, `correct`, `wrong`, `current_streak`, `best_streak` + flat `d:{domainId}:score` / `d:{domainId}:correct` / `d:{domainId}:wrong` |
+| `completed(userId)` | zset | member `setId`, score `completedAt` (epoch s) |
+| `leaderboard()` | zset | member `userId`, score `lifetime_score` |

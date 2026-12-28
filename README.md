@@ -54,6 +54,18 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   `CHRONICLE_LOCAL_AUTHORING=false` (or run in production) so writes persist
   there instead of local Redis.
 
+## Data & scaling
+
+- Every Redis key is installation-scoped (per subreddit) — no global or
+  cross-install keys; the key registry lives in `src/shared/schema.ts` and is
+  documented in `src/server/redisTypes.md`.
+- Metadata (domains, question sets) is cached and refreshed every 12 h; a
+  set's questions are cached for 24 h with a lazy cache-aside refetch.
+- The content service is queried by id only — tree walk from the root, sets
+  per domain, questions per set — never a list-all scan.
+- Authoring writes are rate-limited (20/min per instance) and capped at 16 KB
+  per request body.
+
 ## Fetch Domains
 
 The following domains are requested for this app:

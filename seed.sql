@@ -94,4 +94,9 @@ BEGIN
   END IF;
 END $$;
 
+-- Indexes for the hot read paths (idempotent — re-running the seed is safe).
+-- questions.set_id lookups are covered by UNIQUE (set_id, set_index).
+CREATE INDEX IF NOT EXISTS domains_parent_id_idx ON domains(parent_id);
+CREATE INDEX IF NOT EXISTS question_sets_domain_id_idx ON question_sets(domain_id);
+
 COMMIT;

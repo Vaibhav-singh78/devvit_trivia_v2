@@ -209,6 +209,12 @@ CREATE TABLE questions (
   added_at        bigint  NOT NULL,           -- epoch s UTC; immutable (daily window)
   UNIQUE (set_id, set_index)
 );
+
+-- Hot lookup paths: tree walk (`WHERE parent_id = ?`) and sets per domain
+-- (`WHERE domain_id = ?`). Postgres does not index FK columns automatically;
+-- `questions.set_id` lookups are covered by UNIQUE (set_id, set_index).
+CREATE INDEX domains_parent_id_idx ON domains(parent_id);
+CREATE INDEX question_sets_domain_id_idx ON question_sets(domain_id);
 ```
 
 > `no_of_question > 0` conflicts with step 6 returning `0` for a brand-new

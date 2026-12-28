@@ -67,10 +67,13 @@ export const App = () => {
   if (loading) return <LoadingScreen />;
   if (init === null) return <ErrorScreen message={error ?? 'Failed to load'} onRetry={reload} />;
 
+  const isGuest = init.username === 'guest';
+
   if (route.name === 'home') {
     return (
       <HomeScreen
         init={init}
+        isGuest={isGuest}
         onOpenDomain={(domain) => navigate({ name: 'sets', domain })}
         onPlayDaily={() =>
           navigate({ name: 'quiz', source: { kind: 'daily' }, label: 'Daily Mix' })
@@ -96,15 +99,17 @@ export const App = () => {
     return (
       <SetsScreen
         domain={route.domain}
+        isGuest={isGuest}
         onBack={goBack}
         onOpenDomain={(child) => navigate({ name: 'sets', domain: child })}
-        onPlay={(set) =>
+        onPlay={(set) => {
+          if (isGuest) return;
           navigate({
             name: 'quiz',
             source: { kind: 'set', setId: set.set_id },
             label: set.title,
-          })
-        }
+          });
+        }}
       />
     );
   }

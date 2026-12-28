@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Domain, QuestionSet } from '../../shared/schema';
+import { PageBackground } from '../components/PageBackground';
 import { fetchDomains, fetchSets } from '../lib/api';
 
 type SetsScreenProps = {
   domain: Domain;
+  isGuest: boolean;
   onBack: () => void;
   onOpenDomain: (domain: Domain) => void;
   onPlay: (set: QuestionSet) => void;
@@ -13,11 +15,13 @@ const sectionTitle = 'text-sm font-semibold uppercase tracking-wide text-gray-40
 
 export const SetsScreen = ({
   domain,
+  isGuest,
   onBack,
   onOpenDomain,
   onPlay,
 }: SetsScreenProps) => {
   const [sets, setSets] = useState<QuestionSet[] | null>(null);
+  const [completed, setCompleted] = useState<number[]>([]);
   const [children, setChildren] = useState<Domain[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +35,7 @@ export const SetsScreen = ({
         ]);
         if (!cancelled) {
           setSets(setsResponse.sets);
+          setCompleted(setsResponse.completed);
           setChildren(domainsResponse.domains);
         }
       } catch (err) {
@@ -46,8 +51,8 @@ export const SetsScreen = ({
   }, [domain.id]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-900 text-gray-100">
-      <header className="flex items-center gap-3 border-b border-gray-800 p-4">
+    <PageBackground>
+      <header className="flex items-center gap-3 border-b border-gray-800/80 bg-gray-950/40 p-4 backdrop-blur-sm">
         <button
           className="cursor-pointer text-gray-400 transition-colors hover:text-white"
           onClick={onBack}
@@ -61,6 +66,11 @@ export const SetsScreen = ({
       </header>
 
       <main className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+        {isGuest && (
+          <p className="rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">
+            Log in to Reddit to play question sets and earn points.
+          </p>
+        )}
         {error !== null && <p className="text-red-400">{error}</p>}
         {sets === null && error === null && (
           <p className="animate-pulse text-gray-400">Loading…</p>
@@ -81,6 +91,9 @@ export const SetsScreen = ({
                       src={child.image_url}
                       alt=""
                       className="mb-1 h-10 w-10 rounded-lg object-contain"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                      }}
                     />
                   )}
                   <span className="font-semibold">{child.title}</span>
@@ -100,14 +113,22 @@ export const SetsScreen = ({
             {sets.map((set) => (
               <button
                 key={set.set_id}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-700 bg-gray-800/60 p-4 text-left transition-colors hover:border-gray-500"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-700 bg-gray-800/60 p-4 text-left transition-colors enabled:hover:border-gray-500 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isGuest}
                 onClick={() => onPlay(set)}
               >
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="font-semibold">{set.title}</span>
+                  <span className="flex items-center gap-2 font-semibold">
+                    <span className="truncate">{set.title}</span>
+                    {completed.includes(set.set_id) && (
+                      <span className="shrink-0 rounded-full border border-green-500/40 bg-green-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-green-400">
+                        Completed
+                      </span>
+                    )}
+                  </span>
                   <span className="text-sm text-gray-400">{set.desc}</span>
                   <span className="text-xs text-orange-400">
-                    {set.no_of_question} questions
+                    {isGuest ? 'Log in to play' : `${set.no_of_question} questions`}
                   </span>
                 </div>
                 {set.image_url !== '' && (
@@ -115,6 +136,9 @@ export const SetsScreen = ({
                     src={set.image_url}
                     alt=""
                     className="h-12 w-12 shrink-0 rounded-lg object-contain"
+                    onError={(event) => {
+                      event.currentTarget.style.display = 'none';
+                    }}
                   />
                 )}
               </button>
@@ -122,6 +146,6 @@ export const SetsScreen = ({
           </section>
         )}
       </main>
-    </div>
+    </PageBackground>
   );
 };

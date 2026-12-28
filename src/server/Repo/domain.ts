@@ -52,3 +52,22 @@ export const getDomains = async (parentId?: number): Promise<Domain[]> => {
 
   return domains.sort((a, b) => a.id - b.id);
 };
+
+/** Full domain tree (breadth-first from the roots), sorted by id. */
+export const getAllDomains = async (): Promise<Domain[]> => {
+  const all = new Map<number, Domain>();
+  let frontier = await getDomains(0);
+  while (frontier.length > 0) {
+    const next: Domain[] = [];
+    for (const domain of frontier) {
+      if (all.has(domain.id)) continue;
+      all.set(domain.id, domain);
+      const children = await getDomains(domain.id);
+      for (const child of children) {
+        if (!all.has(child.id)) next.push(child);
+      }
+    }
+    frontier = next;
+  }
+  return [...all.values()].sort((a, b) => a.id - b.id);
+};

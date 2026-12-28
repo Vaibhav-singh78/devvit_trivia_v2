@@ -9,5 +9,13 @@
     "tsBuildInfoFile": "../dist/types/test/tsconfig.tsbuildinfo",
     "rootDir": "../src"
   },
-  "include": ["../src/**/*.test.ts", "../src/shared/schema.ts"]
+  "include": [
+    "../src/**/*.test.ts",
+    "../src/shared/schema.ts",
+    "../src/server/Repo/parse.ts",
+    "../src/server/Repo/judge.ts",
+    "../src/server/Repo/stats.ts",
+    "../src/server/routes/validation.ts",
+    "../src/server/routes/rateLimit.ts"
+  ]
 }

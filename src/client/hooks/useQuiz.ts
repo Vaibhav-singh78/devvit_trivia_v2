@@ -9,6 +9,9 @@ import { fetchDaily, fetchQuestions, postAnswer } from '../lib/api';
 export type QuizSource = { kind: 'set'; setId: number } | { kind: 'daily' };
 
 export type QuizOutcome = {
+  question: string;
+  selected: string;
+  correctAnswer: string;
   correct: boolean;
   points: number;
   timedOut: boolean;
@@ -20,6 +23,7 @@ export type QuizSummary = {
   total: number;
   points: number;
   stats: UserStats | null;
+  answers: QuizOutcome[];
 };
 
 type Phase = 'ready' | 'running' | 'submitting' | 'revealed';
@@ -77,7 +81,7 @@ export const useQuiz = (
   const submit = useCallback(
     async (timedOut: boolean) => {
       if (busyRef.current) return;
-      if (phase !== 'ready' && phase !== 'running') return;
+      if (phase !== 'running') return;
       const current =
         questions !== null && index < questions.length ? questions[index] ?? null : null;
       if (current === null) return;
@@ -94,7 +98,14 @@ export const useQuiz = (
         setResult(response);
         setOutcomes((prev) => [
           ...prev,
-          { correct: response.correct, points: response.points, timedOut },
+          {
+            question: current.question,
+            selected: selected ?? '',
+            correctAnswer: response.correct_answer,
+            correct: response.correct,
+            points: response.points,
+            timedOut,
+          },
         ]);
         setPhase('revealed');
       } catch (err) {
@@ -121,15 +132,15 @@ export const useQuiz = (
   }, [phase, deadline, submit]);
 
   const start = useCallback(() => {
-    if (question === null || question.timeOut <= 0) return;
+    if (question === null) return;
     setNow(Date.now());
-    setDeadline(Date.now() + question.timeOut * 1000);
+    setDeadline(question.timeOut > 0 ? Date.now() + question.timeOut * 1000 : null);
     setPhase('running');
   }, [question]);
 
   const select = useCallback(
     (choice: string) => {
-      if (phase === 'ready' || phase === 'running') setSelected(choice);
+      if (phase === 'running') setSelected(choice);
     },
     [phase]
   );
@@ -143,6 +154,7 @@ export const useQuiz = (
         total: outcomes.length,
         points: outcomes.reduce((sum, outcome) => sum + outcome.points, 0),
         stats: result !== null ? result.stats : null,
+        answers: outcomes,
       });
       return;
     }

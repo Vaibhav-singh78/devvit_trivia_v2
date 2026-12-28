@@ -18,6 +18,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 const toApiError = (body: unknown, status: number): Error => {
+  if (status === 401) {
+    return new Error('Log in to Reddit to play quizzes and earn points.');
+  }
   if (isRecord(body) && typeof body.message === 'string') {
     return new Error(body.message);
   }
@@ -81,6 +84,12 @@ export const fetchDaily = async (): Promise<DailyResponse> => {
 export const postAnswer = async (body: AnswerRequest): Promise<AnswerResponse> => {
   const data = await postJson<AnswerResponse>('/api/answer', body);
   if (data.type !== 'answer') throw new Error('Unexpected answer response');
+  return data;
+};
+
+export const fetchAuthoringDomains = async (): Promise<DomainsResponse> => {
+  const data = await getJson<DomainsResponse>('/api/authoring/domains');
+  if (data.type !== 'domains') throw new Error('Unexpected domains response');
   return data;
 };
 

@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Domain, InitResponse, QuestionSet } from '../../shared/schema';
-import { fetchSets, postCreateDomain, postCreateQuestion, postCreateSet } from '../lib/api';
+import {
+  fetchAuthoringDomains,
+  fetchSets,
+  postCreateDomain,
+  postCreateQuestion,
+  postCreateSet,
+} from '../lib/api';
 
 type AuthorScreenProps = {
   init: InitResponse;
@@ -22,30 +28,52 @@ const toMessage = (error: unknown): string =>
   error instanceof Error ? error.message : 'Something went wrong';
 
 export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => {
+  const isGuest = init.username === 'guest';
   const [domains, setDomains] = useState<Domain[]>(init.domains);
   const [domainId, setDomainId] = useState<number | null>(null);
   const [newDomainMode, setNewDomainMode] = useState(false);
+  const [parentId, setParentId] = useState(0);
   const [domainTitle, setDomainTitle] = useState('');
   const [domainDesc, setDomainDesc] = useState('');
+  const [domainImage, setDomainImage] = useState('');
 
   const [sets, setSets] = useState<QuestionSet[]>([]);
   const [setId, setSetId] = useState<number | null>(null);
   const [newSetMode, setNewSetMode] = useState(false);
   const [setTitle, setSetTitle] = useState('');
   const [setDesc, setSetDesc] = useState('');
+  const [setImage, setSetImage] = useState('');
 
   const [questionText, setQuestionText] = useState('');
   const [options, setOptions] = useState<string[]>(['', '', '', '']);
   const [correctIndex, setCorrectIndex] = useState(0);
   const [timeOut, setTimeOut] = useState('30');
   const [level, setLevel] = useState('1');
+  const [questionImage, setQuestionImage] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [playable, setPlayable] = useState<{ setId: number; label: string } | null>(null);
 
-  if (init.username === 'anonymous') {
+  useEffect(() => {
+    if (isGuest) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetchAuthoringDomains();
+        if (!cancelled) setDomains(response.domains);
+      } catch {
+        // Keep the root domains from init if the full tree can't be loaded.
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [isGuest]);
+
+  if (isGuest) {
     return (
       <div className="flex min-h-screen flex-col bg-gray-900 text-gray-100">
         <header className="flex items-center gap-3 border-b border-gray-800 p-4">
@@ -82,15 +110,17 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
     setError(null);
     try {
       const response = await postCreateDomain({
-        parent_id: 0,
+        parent_id: parentId,
         title: domainTitle.trim(),
         desc: domainDesc.trim(),
-        image_url: '',
+        image_url: domainImage.trim(),
       });
       setDomains((prev) => [...prev, response.domain]);
       setNewDomainMode(false);
+      setParentId(0);
       setDomainTitle('');
       setDomainDesc('');
+      setDomainImage('');
       await selectDomain(response.domain.id);
     } catch (err) {
       setError(toMessage(err));
@@ -108,13 +138,14 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
         domain_id: domainId,
         title: setTitle.trim(),
         desc: setDesc.trim(),
-        image_url: '',
+        image_url: setImage.trim(),
       });
       setSets((prev) => [...prev, response.set]);
       setSetId(response.set.set_id);
       setNewSetMode(false);
       setSetTitle('');
       setSetDesc('');
+      setSetImage('');
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -124,6 +155,15 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
 
   const setOptionAt = (index: number, value: string) => {
     setOptions((prev) => prev.map((option, i) => (i === index ? value : option)));
+  };
+
+  const removeOptionAt = (index: number) => {
+    setOptions((prev) => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== index)));
+    setCorrectIndex((prev) => {
+      if (index === prev) return 0;
+      if (index < prev) return prev - 1;
+      return prev;
+    });
   };
 
   const submitQuestion = async () => {
@@ -136,7 +176,11 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
       return;
     }
     if (optionValues.some((option) => option.length === 0)) {
-      setError('Fill in all four options');
+      setError('Fill in every option');
+      return;
+    }
+    if (new Set(optionValues).size !== optionValues.length) {
+      setError('Options must be unique');
       return;
     }
     if (!Number.isInteger(parsedTimeOut) || parsedTimeOut < 0 || parsedTimeOut > 600) {
@@ -157,7 +201,7 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
         question: questionText.trim(),
         options: optionValues,
         correct: optionValues[correctIndex] ?? '',
-        image_url: '',
+        image_url: questionImage.trim(),
         timeOut: parsedTimeOut,
         level: parsedLevel,
       });
@@ -173,6 +217,7 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
       setQuestionText('');
       setOptions(['', '', '', '']);
       setCorrectIndex(0);
+      setQuestionImage('');
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -225,6 +270,29 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
                 placeholder="Short description (optional)"
                 value={domainDesc}
                 onChange={(event) => setDomainDesc(event.target.value)}
+                maxLength={500}
+              />
+              <select
+                className={inputClass}
+                value={parentId}
+                onChange={(event) => {
+                  const id = Number(event.target.value);
+                  setParentId(Number.isInteger(id) && id >= 0 ? id : 0);
+                }}
+                aria-label="Parent domain"
+              >
+                <option value={0}>Top-level domain (no parent)</option>
+                {domains.map((domain) => (
+                  <option key={domain.id} value={domain.id}>
+                    Under: {domain.title}
+                  </option>
+                ))}
+              </select>
+              <input
+                className={inputClass}
+                placeholder="Image URL (optional)"
+                value={domainImage}
+                onChange={(event) => setDomainImage(event.target.value)}
                 maxLength={500}
               />
               <div className="flex gap-2">
@@ -289,6 +357,13 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
                   placeholder="Short description (optional)"
                   value={setDesc}
                   onChange={(event) => setSetDesc(event.target.value)}
+                  maxLength={500}
+                />
+                <input
+                  className={inputClass}
+                  placeholder="Image URL (optional)"
+                  value={setImage}
+                  onChange={(event) => setSetImage(event.target.value)}
                   maxLength={500}
                 />
                 <div className="flex gap-2">
@@ -363,16 +438,42 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
                     onChange={() => setCorrectIndex(index)}
                     aria-label={`Mark option ${index + 1} correct`}
                   />
-                  <input
+                   <input
                     className={inputClass}
                     placeholder={`Option ${index + 1}${index === 0 ? ' (correct by default)' : ''}`}
                     value={option}
                     onChange={(event) => setOptionAt(index, event.target.value)}
                     maxLength={200}
                   />
+                  {options.length > 2 && (
+                    <button
+                      type="button"
+                      className="shrink-0 cursor-pointer px-2 text-lg text-gray-500 transition-colors hover:text-red-400"
+                      aria-label={`Remove option ${index + 1}`}
+                      onClick={() => removeOptionAt(index)}
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
               ))}
+              {options.length < 6 && (
+                <button
+                  type="button"
+                  className={`${secondaryButton} self-start`}
+                  onClick={() => setOptions((prev) => [...prev, ''])}
+                >
+                  + Add option
+                </button>
+              )}
             </div>
+            <input
+              className={inputClass}
+              placeholder="Question image URL (optional)"
+              value={questionImage}
+              onChange={(event) => setQuestionImage(event.target.value)}
+              maxLength={500}
+            />
             <div className="flex gap-3">
               <label className="flex flex-1 flex-col gap-1 text-xs text-gray-400">
                 Timer (seconds, 0 = untimed)

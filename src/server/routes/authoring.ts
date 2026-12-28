@@ -1,36 +1,51 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { context } from '@devvit/web/server';
 import type {
   AuthorDomainResponse,
   AuthorQuestionResponse,
   AuthorSetResponse,
-  CreateDomainRequest,
-  CreateQuestionRequest,
-  CreateSetRequest,
+  DomainsResponse,
 } from '../../shared/schema';
 import { createDomain, createQuestion, createQuestionSet } from '../Repo/authoring';
-import { getDomains } from '../Repo/domain';
+import { getAllDomains } from '../Repo/domain';
 import { getQuestionSet } from '../Repo/qset';
 import { RdbmsUnavailableError } from '../Repo/source';
+import { createRateLimiter } from './rateLimit';
+import {
+  isCreateDomainRequest,
+  isCreateQuestionRequest,
+  isCreateSetRequest,
+} from './validation';
 
 type ErrorResponse = {
   status: 'error';
   message: string;
 };
 
-const MAX_TITLE = 80;
-const MAX_DESC = 500;
-const MAX_IMAGE_URL = 500;
-const MAX_QUESTION = 500;
-const MIN_OPTIONS = 2;
-const MAX_OPTIONS = 6;
-const MAX_LEVEL = 10;
-const MAX_TIMEOUT = 600;
+const MAX_BODY_BYTES = 16 * 1024;
+const writeLimiter = createRateLimiter(20, 60_000);
+const authorBodyLimit = bodyLimit({
+  maxSize: MAX_BODY_BYTES,
+  onError: (c) =>
+    c.json<ErrorResponse>(
+      { status: 'error', message: 'Request body too large' },
+      413
+    ),
+});
+
+const rateLimitError = (): ErrorResponse | null => {
+  const userId = context.userId;
+  if (userId === null || userId === undefined) return null;
+  const result = writeLimiter.check(userId);
+  if (result.allowed) return null;
+  return {
+    status: 'error',
+    message: `Too many submissions — try again in ${result.retryAfterSeconds}s`,
+  };
+};
 
 export const authoring = new Hono();
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const toErrorPayload = (error: unknown, fallback: string): ErrorResponse => {
   if (error instanceof RdbmsUnavailableError) {
@@ -42,53 +57,32 @@ const toErrorPayload = (error: unknown, fallback: string): ErrorResponse => {
   return { status: 'error', message: fallback };
 };
 
-const isIntInRange = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-
-const isNonEmptyText = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
-
-const isShortText = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.trim().length <= max;
-
-const isCreateDomainRequest = (value: unknown): value is CreateDomainRequest =>
-  isRecord(value) &&
-  isIntInRange(value.parent_id, 0, Number.MAX_SAFE_INTEGER) &&
-  isNonEmptyText(value.title, MAX_TITLE) &&
-  isShortText(value.desc, MAX_DESC) &&
-  isShortText(value.image_url, MAX_IMAGE_URL);
-
-const isCreateSetRequest = (value: unknown): value is CreateSetRequest =>
-  isRecord(value) &&
-  isIntInRange(value.domain_id, 1, Number.MAX_SAFE_INTEGER) &&
-  isNonEmptyText(value.title, MAX_TITLE) &&
-  isShortText(value.desc, MAX_DESC) &&
-  isShortText(value.image_url, MAX_IMAGE_URL);
-
-const isCreateQuestionRequest = (value: unknown): value is CreateQuestionRequest =>
-  isRecord(value) &&
-  isIntInRange(value.setId, 1, Number.MAX_SAFE_INTEGER) &&
-  isNonEmptyText(value.question, MAX_QUESTION) &&
-  Array.isArray(value.options) &&
-  value.options.length >= MIN_OPTIONS &&
-  value.options.length <= MAX_OPTIONS &&
-  value.options.every(
-    (option: unknown) => typeof option === 'string' && option.trim().length > 0
-  ) &&
-  new Set(value.options).size === value.options.length &&
-  typeof value.correct === 'string' &&
-  value.options.includes(value.correct) &&
-  isIntInRange(value.timeOut, 0, MAX_TIMEOUT) &&
-  isIntInRange(value.level, 1, MAX_LEVEL) &&
-  isShortText(value.image_url, MAX_IMAGE_URL);
-
-authoring.post('/domain', async (c) => {
+authoring.get('/domains', async (c) => {
   if (context.userId === null || context.userId === undefined) {
     return c.json<ErrorResponse>(
       { status: 'error', message: 'You must be logged in to contribute' },
       400
     );
   }
+
+  try {
+    const domains = await getAllDomains();
+    return c.json<DomainsResponse>({ type: 'domains', domains }, 200);
+  } catch (error) {
+    console.error('API Author Domains Error:', error);
+    return c.json<ErrorResponse>(toErrorPayload(error, 'Failed to load domains'), 400);
+  }
+});
+
+authoring.post('/domain', authorBodyLimit, async (c) => {
+  if (context.userId === null || context.userId === undefined) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'You must be logged in to contribute' },
+      400
+    );
+  }
+  const limited = rateLimitError();
+  if (limited !== null) return c.json<ErrorResponse>(limited, 429);
 
   let body: unknown;
   try {
@@ -109,7 +103,7 @@ authoring.post('/domain', async (c) => {
 
   try {
     if (body.parent_id !== 0) {
-      const domains = await getDomains();
+      const domains = await getAllDomains();
       if (!domains.some((domain) => domain.id === body.parent_id)) {
         return c.json<ErrorResponse>(
           { status: 'error', message: `Unknown parent domain ${body.parent_id}` },
@@ -130,13 +124,15 @@ authoring.post('/domain', async (c) => {
   }
 });
 
-authoring.post('/set', async (c) => {
+authoring.post('/set', authorBodyLimit, async (c) => {
   if (context.userId === null || context.userId === undefined) {
     return c.json<ErrorResponse>(
       { status: 'error', message: 'You must be logged in to contribute' },
       400
     );
   }
+  const limited = rateLimitError();
+  if (limited !== null) return c.json<ErrorResponse>(limited, 429);
 
   let body: unknown;
   try {
@@ -156,7 +152,7 @@ authoring.post('/set', async (c) => {
   }
 
   try {
-    const domains = await getDomains();
+    const domains = await getAllDomains();
     if (!domains.some((domain) => domain.id === body.domain_id)) {
       return c.json<ErrorResponse>(
         { status: 'error', message: `Unknown domain ${body.domain_id}` },
@@ -176,13 +172,15 @@ authoring.post('/set', async (c) => {
   }
 });
 
-authoring.post('/question', async (c) => {
+authoring.post('/question', authorBodyLimit, async (c) => {
   if (context.userId === null || context.userId === undefined) {
     return c.json<ErrorResponse>(
       { status: 'error', message: 'You must be logged in to contribute' },
       400
     );
   }
+  const limited = rateLimitError();
+  if (limited !== null) return c.json<ErrorResponse>(limited, 429);
 
   let body: unknown;
   try {
@@ -195,7 +193,7 @@ authoring.post('/question', async (c) => {
       {
         status: 'error',
         message:
-          'Body must be { setId: number, question: string (1-500), options: 2-6 unique non-empty strings containing correct, correct: string, timeOut: 0-600, level: 1-10, image_url: string (≤500) }',
+          'Body must be { setId: number, question: string (1-500), options: 2-6 unique non-empty strings ≤200 containing correct, correct: string, timeOut: 0-600, level: 1-10, image_url: string (≤500) }',
       },
       400
     );

@@ -1,6 +1,7 @@
 import type {
   AdhocSet,
   Domain,
+  DomainStats,
   Question,
   QuestionSet,
   UserStats,
@@ -88,6 +89,31 @@ const toFiniteNumber = (v: string | undefined): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+const DOMAIN_STAT_FIELD = /^d:(\d+):(score|correct|wrong)$/;
+
+const toDomainStats = (raw: Record<string, string>): DomainStats[] => {
+  const byId = new Map<number, DomainStats>();
+  for (const [field, value] of Object.entries(raw)) {
+    const match = DOMAIN_STAT_FIELD.exec(field);
+    if (match === null) continue;
+    const domainId = Number.parseInt(match[1] ?? '', 10);
+    const metric = match[2];
+    if (!Number.isSafeInteger(domainId) || domainId <= 0 || metric === undefined) continue;
+    const entry = byId.get(domainId) ?? {
+      domain_id: domainId,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+    };
+    const parsed = toFiniteNumber(value);
+    if (metric === 'score') entry.score = parsed;
+    else if (metric === 'correct') entry.correct = parsed;
+    else entry.wrong = parsed;
+    byId.set(domainId, entry);
+  }
+  return [...byId.values()].sort((a, b) => a.domain_id - b.domain_id);
+};
+
 export const toUserStats = (raw: Record<string, string>): UserStats => ({
   lifetime_score: toFiniteNumber(raw.lifetime_score),
   games_played: toFiniteNumber(raw.games_played),
@@ -95,4 +121,5 @@ export const toUserStats = (raw: Record<string, string>): UserStats => ({
   wrong: toFiniteNumber(raw.wrong),
   current_streak: toFiniteNumber(raw.current_streak),
   best_streak: toFiniteNumber(raw.best_streak),
+  by_domain: toDomainStats(raw),
 });

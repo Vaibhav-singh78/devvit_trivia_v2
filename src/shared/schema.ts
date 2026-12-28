@@ -82,6 +82,13 @@ export type UserProgress = {
   user_score: number;
 };
 
+export type DomainStats = {
+  domain_id: number;
+  score: number;
+  correct: number;
+  wrong: number;
+};
+
 export type UserStats = {
   lifetime_score: number;
   games_played: number;
@@ -91,6 +98,7 @@ export type UserStats = {
   best_streak: number;
   // Per-domain stats are stored as flat hash fields:
   // d:{domainId}:score, d:{domainId}:correct, d:{domainId}:wrong (hIncrBy-able)
+  by_domain: DomainStats[];
 };
 
 export type LeaderboardEntry = {
@@ -153,6 +161,8 @@ export type InitResponse = {
 export type SetsResponse = {
   type: 'sets';
   sets: QuestionSet[];
+  /** Set ids the current user has completed in this installation. */
+  completed: number[];
 };
 
 /** Children of one domain (drill-down); `parentId` 0 = roots. */

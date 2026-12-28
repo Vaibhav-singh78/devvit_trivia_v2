@@ -15,6 +15,7 @@ per-installation leaderboard, plus a Contribute flow for user-authored content.
 | --- | --- |
 | `npm run dev` | Playtest — builds, installs to `chronicle_shift_dev`, live-reloads, streams logs |
 | `npm run build` | Build client + server bundles |
+| `npm run prettier` | Format with Prettier |
 | `npm run deploy` | Type-check + lint + `devvit upload` (owner-only version) |
 | `npm run launch` | `deploy` + `devvit publish` (submits for Reddit review) |
 | `npm run login` | Log the CLI into Reddit |
@@ -31,7 +32,7 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
 | --- | --- | --- |
 | `rdbmsApiBase` | no | Base URL of the quiz-content service (default: production) |
 | `rdbmsApiToken` | **yes** | Shared Bearer token — set with `npx devvit settings set rdbmsApiToken` (requires one playtest installation first) |
-| `appDomainId` | no | Domain id sent as a query parameter on every request — `npx devvit settings set appDomainId` |
+| `appDomainId` | no | Numeric id of the parent domain whose children are listed as the app's top-level domains; `0` lists root domains — `npx devvit settings set appDomainId` |
 | `publishableKey` | no | Supabase publishable key sent as the `apikey` header — `npx devvit settings set publishableKey` |
 
 ## Content
@@ -41,6 +42,17 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   the app reports "No domains available".
 - The app server pulls metadata (domains/sets) from the service every 12 h
   (`content-sync` scheduler task) and lazily caches questions for 24 h.
+- **Dev fallbacks**: while the content service is unreachable (or, for writes,
+  has no POST endpoints yet), reads serve the bundled `seed.ts` dataset and
+  Contribute writes are stored in the installation's Redis cache. Both
+  fallbacks are enabled in local dev/playtest and **off in production** unless
+  explicitly turned on with `CHRONICLE_SEED_FALLBACK=true` /
+  `CHRONICLE_LOCAL_AUTHORING=true` in the server environment.
+- **Authoring**: `POST /api/authoring/{domain,set,question}` validates input,
+  applies a per-user rate limit (20 writes/min, per serverless instance) and a
+  16 KB body limit. Once write endpoints exist on the content service, set
+  `CHRONICLE_LOCAL_AUTHORING=false` (or run in production) so writes persist
+  there instead of local Redis.
 
 ## Fetch Domains
 
@@ -58,16 +70,17 @@ header, and the domain-id query parameter. **No user data is sent** — only
 content ids are requested. The webview/client can never reach this host; it
 only calls the app's own `/api/*` routes.
 
-**Legal**: [Privacy Policy](docs/privacy-policy.md) ·
-[Terms & Conditions](docs/terms-and-conditions.md) — publish both (e.g.
-GitHub Pages) and add the hosted URLs to the app details form; Reddit
-requires them for domain review of any app using `fetch`.
+**Legal**: [Privacy Policy](docs/privacy-policy.html) ·
+[Terms & Conditions](docs/terms-and-conditions.html) — static site lives in
+`docs/` (`docs/index.html` is the landing page) and deploys to GitHub Pages
+via `.github/workflows/pages.yml`. Add the hosted URLs to the app details
+form; Reddit requires them for domain review of any app using `fetch`.
 
 ## Launch checklist
 
 1. `seed.sql` loaded, `rdbmsApiToken` set, playtest verified (`npm run dev`)
 2. Domain allow-list review (1–2 business days after playtest/upload)
-3. Publish `docs/privacy-policy.md` + `docs/terms-and-conditions.md` and add
-   both hosted URLs to the app details form (required for any app using
-   `fetch` — part of domain review)
-4. `git init` + commit before `npm run launch` (source is bundled for review)
+3. Enable GitHub Pages (Settings → Pages → Source: GitHub Actions) and add
+   the hosted Policy + Terms URLs to the app details form (required for any
+   app using `fetch` — part of domain review)
+4. Commit all changes before `npm run launch` (source is bundled for review)

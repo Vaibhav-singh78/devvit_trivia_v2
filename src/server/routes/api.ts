@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { context, redis } from '@devvit/web/server';
 import type {
   AnswerFlag,
-  AnswerRequest,
   AnswerResponse,
   DailyResponse,
   DomainsResponse,
@@ -20,11 +19,13 @@ import {
 } from '../../shared/schema';
 import { getDailyQuestions } from '../Repo/daily';
 import { getDomains } from '../Repo/domain';
+import { judgeAnswer } from '../Repo/judge';
 import { getQuestionSet, getQuestionSetsByDomain } from '../Repo/qset';
 import { getQuestions } from '../Repo/question';
 import {
   AlreadyAnsweredError,
   completeSet,
+  getCompletedSetIds,
   getLeaderboardTop,
   getRank,
   getSetProgress,
@@ -32,6 +33,7 @@ import {
   recordAnswer,
 } from '../Repo/user';
 import { authoring } from './authoring';
+import { isAnswerRequest, parseId } from './validation';
 
 type ErrorResponse = {
   status: 'error';
@@ -39,29 +41,6 @@ type ErrorResponse = {
 };
 
 const err = (message: string): ErrorResponse => ({ status: 'error', message });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const isUint = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
-const isAnswerRequest = (value: unknown): value is AnswerRequest => {
-  if (!isRecord(value)) return false;
-  return (
-    isUint(value.setId) &&
-    isUint(value.questionIndex) &&
-    typeof value.choice === 'string' &&
-    typeof value.timed_out === 'boolean'
-  );
-};
-
-/** Digits-only query/path id (DEVVIT_API.md validation style); null when absent/malformed. */
-const parseId = (raw: string | undefined): number | null => {
-  if (raw === undefined || !/^\d+$/.test(raw)) return null;
-  const value = Number.parseInt(raw, 10);
-  return Number.isSafeInteger(value) ? value : null;
-};
 
 /** Logged-in identity for stats/leaderboard keys; null when logged out. */
 const identity = (): string | null => {
@@ -116,8 +95,12 @@ api.get('/sets', async (c) => {
   }
 
   try {
-    const sets = await getQuestionSetsByDomain(domainId);
-    return c.json<SetsResponse>({ type: 'sets', sets }, 200);
+    const user = identity();
+    const [sets, completed] = await Promise.all([
+      getQuestionSetsByDomain(domainId),
+      user !== null ? getCompletedSetIds(user) : Promise.resolve([]),
+    ]);
+    return c.json<SetsResponse>({ type: 'sets', sets, completed }, 200);
   } catch (error) {
     return c.json(reportError(`API Sets Error for domain ${domainId}`, error), 500);
   }
@@ -204,11 +187,7 @@ api.post('/answer', async (c) => {
     const set = await getQuestionSet(setId);
     const domainId = set !== null ? set.domain_id : 0;
 
-    let flag: AnswerFlag = timed_out
-      ? 't'
-      : choice === decoded.correct
-        ? 'c'
-        : 'w';
+    let flag: AnswerFlag = judgeAnswer(choice, decoded.correct, timed_out);
     let correct = flag === 'c';
     let points = correct ? pointsForLevel(question.level) : 0;
 

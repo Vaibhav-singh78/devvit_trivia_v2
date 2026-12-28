@@ -22,6 +22,20 @@ export const seedDomains: Domain[] = [
     title: 'Science',
     desc: 'Physics, space and the natural world.',
   },
+  {
+    id: 3,
+    parent_id: 1,
+    image_url: '',
+    title: 'Ancient World',
+    desc: 'Antiquity: empires, pharaohs and early civilizations.',
+  },
+  {
+    id: 4,
+    parent_id: 2,
+    image_url: '',
+    title: 'Space',
+    desc: 'Orbits, planets and the physics beyond our sky.',
+  },
 ];
 
 export const seedQuestionSets: QuestionSet[] = [

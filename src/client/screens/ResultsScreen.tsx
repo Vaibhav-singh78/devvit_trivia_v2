@@ -10,8 +10,8 @@ export const ResultsScreen = ({ summary, onHome, onRetry }: ResultsScreenProps) 
   const percent =
     summary.total > 0 ? Math.round((summary.correct / summary.total) * 100) : 0;
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gray-900 p-6 text-center text-gray-100">
-      <div>
+    <div className="flex min-h-screen flex-col items-center gap-6 bg-gray-900 p-6 text-center text-gray-100">
+      <div className="mt-6">
         <p className="text-sm uppercase tracking-wide text-gray-400">{summary.title}</p>
         <h1 className="mt-2 text-4xl font-bold">
           {summary.correct} / {summary.total}
@@ -30,7 +30,39 @@ export const ResultsScreen = ({ summary, onHome, onRetry }: ResultsScreenProps) 
         )}
       </div>
 
-      <div className="flex gap-3">
+      {summary.answers.length > 0 && (
+        <div className="flex w-full max-w-md flex-col gap-2 text-left">
+          {summary.answers.map((answer, index) => (
+            <div
+              key={index}
+              className="rounded-xl border border-gray-800 bg-gray-800/40 p-3 text-sm"
+            >
+              <p className="font-medium leading-snug text-gray-200">{answer.question}</p>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span
+                  className={
+                    answer.correct
+                      ? 'font-semibold text-green-400'
+                      : 'font-semibold text-red-400'
+                  }
+                >
+                  {answer.timedOut
+                    ? 'Timed out'
+                    : answer.correct
+                      ? 'Correct'
+                      : `Your answer: ${answer.selected === '' ? '—' : answer.selected}`}
+                </span>
+                {!answer.correct && (
+                  <span className="text-gray-400">Answer: {answer.correctAnswer}</span>
+                )}
+                <span className="font-semibold text-orange-400">+{answer.points}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-3 pb-4">
         <button
           className="cursor-pointer rounded-full border border-gray-600 px-5 py-2.5 transition-colors hover:bg-gray-800"
           onClick={onRetry}

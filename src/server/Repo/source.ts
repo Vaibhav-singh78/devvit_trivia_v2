@@ -1,6 +1,8 @@
 import { settings } from '@devvit/web/server';
 import type { Domain, FetchedQuestion, QuestionSet } from '../../shared/schema';
 import { encodeAnswer } from '../../shared/schema';
+import { seedReadFallbackEnabled } from './flags';
+import { seedDomains, seedQuestions, seedQuestionSets } from './seed';
 
 /**
  * External RDBMS access layer over the deployed quiz-content service
@@ -319,31 +321,73 @@ const toFetchedQuestion = (row: WireQuestion): FetchedQuestion => ({
   added_at: row.added_at,
 });
 
+// Dev/playtest fallback: while the content service is not usable (fetch
+// rejected, not configured, offline), serve the bundled seed dataset so
+// gameplay can be exercised locally. Off in production unless explicitly
+// enabled via CHRONICLE_SEED_FALLBACK=true (see flags.ts).
+const devFallback = <T>(label: string, error: unknown, data: T): T => {
+  if (!seedReadFallbackEnabled()) throw error;
+  console.warn(`rdbms-api ${label} failed — serving local seed data:`, error);
+  return data;
+};
+
 export const httpSource: RdbmsSource = {
   async fetchDomains(parentId) {
-    return getJson(`/domains?domain=${parentId}`, toDomainList);
+    try {
+      return await getJson(`/domains?domain=${parentId}`, toDomainList);
+    } catch (error) {
+      return devFallback(
+        `domains?domain=${parentId}`,
+        error,
+        seedDomains.filter((domain) => domain.parent_id === parentId)
+      );
+    }
   },
   async fetchQuestionSets(domainId) {
-    return getJson(`/question-sets?domain=${domainId}`, toQuestionSetList);
+    try {
+      return await getJson(`/question-sets?domain=${domainId}`, toQuestionSetList);
+    } catch (error) {
+      return devFallback(
+        `question-sets?domain=${domainId}`,
+        error,
+        seedQuestionSets.filter((set) => set.domain_id === domainId)
+      );
+    }
   },
   async fetchQuestionSet(setId) {
-    const res = await call(`/question-sets/${setId}`, true);
-    if (res === null) return null;
-    const parsed = toQuestionSetValue(await readBody(res));
-    if (parsed === null) {
-      throw new RdbmsUnavailableError('rdbms-api returned an unexpected shape');
+    try {
+      const res = await call(`/question-sets/${setId}`, true);
+      if (res === null) return null;
+      const parsed = toQuestionSetValue(await readBody(res));
+      if (parsed === null) {
+        throw new RdbmsUnavailableError('rdbms-api returned an unexpected shape');
+      }
+      return parsed;
+    } catch (error) {
+      return devFallback(
+        `question-sets/${setId}`,
+        error,
+        seedQuestionSets.find((set) => set.set_id === setId) ?? null
+      );
     }
-    return parsed;
   },
   async fetchQuestions(setId) {
-    const rows = await getJson(
-      `/question-sets/${setId}/questions`,
-      toWireQuestionList
-    );
-    if (rows.length === 0) {
-      throw new RdbmsUnavailableError('No questions found');
+    try {
+      const rows = await getJson(
+        `/question-sets/${setId}/questions`,
+        toWireQuestionList
+      );
+      if (rows.length === 0) {
+        throw new RdbmsUnavailableError('No questions found');
+      }
+      return rows.map(toFetchedQuestion);
+    } catch (error) {
+      const fallback = seedQuestions[setId];
+      if (fallback !== undefined && fallback.length > 0) {
+        return devFallback(`question-sets/${setId}/questions`, error, fallback);
+      }
+      throw error;
     }
-    return rows.map(toFetchedQuestion);
   },
   async saveDomain() {
     throw new RdbmsUnavailableError(WRITE_PENDING_MESSAGE);

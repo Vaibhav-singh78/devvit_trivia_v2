@@ -8,6 +8,7 @@ import type {
 } from '../../shared/schema';
 import { keys, pointsForLevel, toAnswerFlag } from '../../shared/schema';
 import { toUserStats } from './parse';
+import { nextStreakState } from './stats';
 
 /**
  * All keys accessed here are installation-scoped `redis` (per-subreddit).
@@ -87,8 +88,7 @@ export const recordAnswer = async (
     const currentStreak = Number.parseInt(current[0] ?? '0', 10) || 0;
     const bestStreak = Number.parseInt(current[1] ?? '0', 10) || 0;
 
-    const nextStreak = input.correct ? currentStreak + 1 : 0;
-    const nextBest = input.correct ? Math.max(bestStreak, nextStreak) : bestStreak;
+    const next = nextStreakState(currentStreak, bestStreak, input.correct);
 
     await txn.multi();
     await txn.set(flagKey, input.flag);
@@ -100,8 +100,8 @@ export const recordAnswer = async (
     }
     await txn.hIncrBy(userKey, domainOutcomeField, 1);
     await txn.hSet(userKey, {
-      current_streak: String(nextStreak),
-      best_streak: String(nextBest),
+      current_streak: String(next.current_streak),
+      best_streak: String(next.best_streak),
     });
     const result = await txn.exec();
 
@@ -202,6 +202,17 @@ export const getLeaderboardTop = async (n: number): Promise<LeaderboardEntry[]> 
     score: row.score,
     rank: index + 1,
   }));
+};
+
+/** Set ids the user has completed (member of `u:{userId}:c`), sorted ascending. */
+export const getCompletedSetIds = async (userId: string): Promise<number[]> => {
+  const rows = await redis.zRange(keys.completed(userId), 0, -1, { by: 'rank' });
+  const ids: number[] = [];
+  for (const row of rows) {
+    const id = Number.parseInt(row.member, 10);
+    if (Number.isSafeInteger(id) && id > 0) ids.push(id);
+  }
+  return ids.sort((a, b) => a - b);
 };
 
 /** 1-based rank from the top of the leaderboard (highest score = 1); null when absent. */

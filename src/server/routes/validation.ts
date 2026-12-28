@@ -14,6 +14,10 @@ export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 6;
 export const MAX_LEVEL = 10;
 export const MAX_TIMEOUT = 600;
+export const MAX_IMAGE_PATH = 300;
+
+const IMAGE_PATH_SEGMENT = /^[A-Za-z0-9_.-]+$/;
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -49,6 +53,23 @@ export const parseId = (raw: string | undefined): number | null => {
   if (raw === undefined || !/^\d+$/.test(raw)) return null;
   const value = Number.parseInt(raw, 10);
   return Number.isSafeInteger(value) ? value : null;
+};
+
+/** Bucket-relative image path (no leading slash, no traversal, raster extension). */
+export const isValidImagePath = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  if (value.length === 0 || value.length > MAX_IMAGE_PATH) return false;
+  if (value.startsWith('/') || value.endsWith('/')) return false;
+  const segments = value.split('/');
+  for (const segment of segments) {
+    if (!IMAGE_PATH_SEGMENT.test(segment)) return false;
+    if (segment === '.' || segment === '..') return false;
+  }
+  const last = segments[segments.length - 1] ?? '';
+  const lower = last.toLowerCase();
+  return IMAGE_EXTENSIONS.some(
+    (extension) => lower.endsWith(extension) && lower.length > extension.length
+  );
 };
 
 export const isCreateDomainRequest = (value: unknown): value is CreateDomainRequest =>

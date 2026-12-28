@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_IMAGE_PATH,
   MAX_TIMEOUT,
   isAnswerRequest,
   isCreateDomainRequest,
   isCreateQuestionRequest,
   isCreateSetRequest,
+  isValidImagePath,
   parseId,
 } from './validation.ts';
 
@@ -99,4 +101,25 @@ test('isCreateQuestionRequest validates options, answer, and ranges', () => {
   assert.equal(isCreateQuestionRequest({ ...valid, image_url: 'x'.repeat(501) }), false);
   assert.equal(isCreateQuestionRequest({ ...valid, options: 'Paris,Lyon' }), false);
   assert.equal(isCreateQuestionRequest(null), false);
+});
+
+test('isValidImagePath accepts only bucket-relative raster image paths', () => {
+  assert.equal(isValidImagePath('questions/foo.png'), true);
+  assert.equal(isValidImagePath('a/b/c.webp'), true);
+  assert.equal(isValidImagePath('foo.JPG'), true);
+  assert.equal(isValidImagePath('deep/img_v2-1.jpeg'), true);
+  assert.equal(isValidImagePath(''), false);
+  assert.equal(isValidImagePath('   '), false);
+  assert.equal(isValidImagePath('/abs/foo.png'), false);
+  assert.equal(isValidImagePath('questions/foo.png/'), false);
+  assert.equal(isValidImagePath('../foo.png'), false);
+  assert.equal(isValidImagePath('questions/../foo.png'), false);
+  assert.equal(isValidImagePath('./foo.png'), false);
+  assert.equal(isValidImagePath('https://example.com/foo.png'), false);
+  assert.equal(isValidImagePath('questions/foo.svg'), false);
+  assert.equal(isValidImagePath('.png'), false);
+  assert.equal(isValidImagePath('questions/foo bar.png'), false);
+  assert.equal(isValidImagePath('x'.repeat(MAX_IMAGE_PATH + 1)), false);
+  assert.equal(isValidImagePath(null), false);
+  assert.equal(isValidImagePath(undefined), false);
 });

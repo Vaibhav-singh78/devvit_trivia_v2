@@ -16,6 +16,7 @@
     "../src/server/Repo/judge.ts",
     "../src/server/Repo/stats.ts",
     "../src/server/routes/validation.ts",
-    "../src/server/routes/rateLimit.ts"
+    "../src/server/routes/rateLimit.ts",
+    "../src/client/lib/media.ts"
   ]
 }

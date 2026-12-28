@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { SyntheticEvent } from 'react';
 import type { QuizSource, QuizSummary } from '../hooks/useQuiz';
 import { useQuiz } from '../hooks/useQuiz';
+import { mediaSrc } from '../lib/media';
 
 type QuizScreenProps = {
   source: QuizSource;
@@ -155,7 +156,7 @@ export const QuizScreen = ({ source, label, onExit, onFinish }: QuizScreenProps)
           <h1 className="text-lg font-semibold leading-snug">{question.question}</h1>
           {question.imageURL !== '' && (
             <img
-              src={question.imageURL}
+              src={mediaSrc(question.imageURL)}
               alt=""
               className="max-h-48 w-full rounded-lg object-contain"
               onError={HIDE_IMG}

@@ -290,7 +290,7 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
               </select>
               <input
                 className={inputClass}
-                placeholder="Image URL (optional)"
+                placeholder="Image path (optional) — e.g. domains/foo.png"
                 value={domainImage}
                 onChange={(event) => setDomainImage(event.target.value)}
                 maxLength={500}
@@ -361,7 +361,7 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
                 />
                 <input
                   className={inputClass}
-                  placeholder="Image URL (optional)"
+                  placeholder="Image path (optional) — e.g. sets/foo.png"
                   value={setImage}
                   onChange={(event) => setSetImage(event.target.value)}
                   maxLength={500}
@@ -469,7 +469,7 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
             </div>
             <input
               className={inputClass}
-              placeholder="Question image URL (optional)"
+              placeholder="Question image path (optional) — e.g. questions/foo.png"
               value={questionImage}
               onChange={(event) => setQuestionImage(event.target.value)}
               maxLength={500}

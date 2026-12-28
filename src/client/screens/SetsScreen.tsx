@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Domain, QuestionSet } from '../../shared/schema';
 import { PageBackground } from '../components/PageBackground';
 import { fetchDomains, fetchSets } from '../lib/api';
+import { mediaSrc } from '../lib/media';
 
 type SetsScreenProps = {
   domain: Domain;
@@ -88,7 +89,7 @@ export const SetsScreen = ({
                 >
                   {child.image_url !== '' && (
                     <img
-                      src={child.image_url}
+                      src={mediaSrc(child.image_url)}
                       alt=""
                       className="mb-1 h-10 w-10 rounded-lg object-contain"
                       onError={(event) => {
@@ -133,7 +134,7 @@ export const SetsScreen = ({
                 </div>
                 {set.image_url !== '' && (
                   <img
-                    src={set.image_url}
+                    src={mediaSrc(set.image_url)}
                     alt=""
                     className="h-12 w-12 shrink-0 rounded-lg object-contain"
                     onError={(event) => {

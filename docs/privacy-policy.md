@@ -21,9 +21,9 @@ information the App handles when you play it.
 
 - The App's server downloads quiz content (categories, question sets,
   questions) from our content service hosted on **Supabase**
-  (`gqeavtismavgozppqxpi.supabase.co`). Only content identifiers are requested
-  from that service. **No personal data, username, or gameplay information is
-  ever sent to Supabase** or to any other third party.
+   (`gqeavtismavgozppqxpi.supabase.co`). Only content identifiers and quiz
+   images are requested from that service. **No personal data, username, or
+   gameplay information is ever sent to Supabase** or to any other third party.
 - Supabase is used exclusively as a content database for the App.
 
 ## Information we do NOT collect

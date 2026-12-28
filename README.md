@@ -82,6 +82,15 @@ header, and the domain-id query parameter. **No user data is sent** — only
 content ids are requested. The webview/client can never reach this host; it
 only calls the app's own `/api/*` routes.
 
+**Images**: image files live in the public Supabase Storage bucket
+`chronicle-images` on the same host. The Devvit webview CSP blocks direct
+external `<img>` loads, so the client never requests the bucket itself — it
+calls the app's same-origin proxy `GET /api/images?path=<bucket path>`
+(`src/server/routes/api.ts`), which fetches the object server-side and returns
+the bytes (`png/jpg/jpeg/webp/gif`, max 2 MB, `Cache-Control: public,
+max-age=86400`). Author image fields take a bucket path (`questions/foo.png`)
+or a path to a file in `public/` (`/sets/foo.png`).
+
 **Legal**: [Privacy Policy](docs/privacy-policy.html) ·
 [Terms & Conditions](docs/terms-and-conditions.html) — static site lives in
 `docs/` (`docs/index.html` is the landing page) and deploys to GitHub Pages

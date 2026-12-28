@@ -33,7 +33,7 @@ import {
   recordAnswer,
 } from '../Repo/user';
 import { authoring } from './authoring';
-import { isAnswerRequest, parseId } from './validation';
+import { isAnswerRequest, isValidImagePath, parseId } from './validation';
 
 type ErrorResponse = {
   status: 'error';
@@ -52,6 +52,11 @@ const reportError = (scope: string, error: unknown): ErrorResponse => {
   console.error(`${scope}:`, error);
   return err(error instanceof Error ? error.message : 'Unknown error');
 };
+
+const IMAGE_BUCKET = 'chronicle-images';
+const IMAGE_STORAGE_BASE =
+  'https://gqeavtismavgozppqxpi.supabase.co/storage/v1/object/public';
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 export const api = new Hono();
 
@@ -235,6 +240,40 @@ api.post('/answer', async (c) => {
     );
   } catch (error) {
     return c.json(reportError(`API Answer Error for ${setId}:${questionIndex}`, error), 500);
+  }
+});
+
+api.get('/images', async (c) => {
+  const path = c.req.query('path');
+  if (!isValidImagePath(path)) {
+    return c.json(
+      err('path must be a bucket-relative image path (png/jpg/jpeg/webp/gif)'),
+      400
+    );
+  }
+
+  try {
+    const encoded = path.split('/').map(encodeURIComponent).join('/');
+    const upstream = await fetch(
+      `${IMAGE_STORAGE_BASE}/${IMAGE_BUCKET}/${encoded}`
+    );
+    if (!upstream.ok) {
+      return c.json(err('Image not found'), 404);
+    }
+    const contentType = upstream.headers.get('content-type') ?? '';
+    if (!contentType.startsWith('image/')) {
+      return c.json(err('Upstream response is not an image'), 502);
+    }
+    const buffer = await upstream.arrayBuffer();
+    if (buffer.byteLength > MAX_IMAGE_BYTES) {
+      return c.json(err('Image too large'), 413);
+    }
+    return c.body(buffer, 200, {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=86400',
+    });
+  } catch (error) {
+    return c.json(reportError(`API Image Error for ${path}`, error), 500);
   }
 });
 

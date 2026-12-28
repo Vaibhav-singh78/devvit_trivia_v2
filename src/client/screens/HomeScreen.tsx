@@ -1,5 +1,6 @@
 import type { Domain, InitResponse } from '../../shared/schema';
 import { PageBackground } from '../components/PageBackground';
+import { mediaSrc } from '../lib/media';
 
 type HomeScreenProps = {
   init: InitResponse;
@@ -130,7 +131,7 @@ export const HomeScreen = ({
               >
                 {domain.image_url !== '' && (
                   <img
-                    src={domain.image_url}
+                    src={mediaSrc(domain.image_url)}
                     alt=""
                     className="mb-1 h-10 w-10 rounded-lg object-contain"
                     onError={(event) => {

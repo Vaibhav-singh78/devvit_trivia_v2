@@ -109,7 +109,7 @@ export const getAPIparticulars = async (
       'publishableKey'
     );
     if (publishablekey === undefined) {
-      throw new RdbmsUnavailableError('rdbmsApiToken is not configured');
+      throw new RdbmsUnavailableError('publishableKey is not configured');
     }
     return publishablekey;
   }

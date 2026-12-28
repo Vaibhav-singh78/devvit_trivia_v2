@@ -44,22 +44,24 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
 
 ## Fetch Domains
 
-This app fetches from **`gqeavtismavgozppqxpi.supabase.co`** (quiz-content
-service host) — allow-listed in `devvit.json` under `permissions.http.domains`.
+The following domains are requested for this app:
 
-- **Why**: the game's entire content library (domains, question sets,
-  questions) lives in that service; the Devvit server fetches it over HTTPS to
-  populate the Redis caches and serve `/api/init`, `/api/sets`,
-  `/api/questions` and the 12 h sync.
-- **How**: server-side only (`src/server/Repo/source.ts`). Requests carry an
-  `Authorization: Bearer <token>` header, an `apikey: <publishable key>`
-  header, and the domain-id query parameter. **No user data is sent** — only
-  content ids are requested. The webview/client can never reach this host; it
-  only calls the app's own `/api/*` routes.
-- **Legal**: [Privacy Policy](docs/privacy-policy.md) ·
-  [Terms & Conditions](docs/terms-and-conditions.md) — publish both (e.g.
-  GitHub Pages) and add the hosted URLs to the app details form; Reddit
-  requires them for domain review of any app using `fetch`.
+- `gqeavtismavgozppqxpi.supabase.co` — Quiz-content service (Supabase Edge
+  Functions). Required for the game's content library (domains, question sets,
+  questions): the Devvit server fetches it over HTTPS to populate the Redis
+  caches and serve `/api/init`, `/api/sets`, `/api/questions` and the 12 h
+  sync. The exact hostname (no wildcard) is declared in `devvit.json` under
+  `permissions.http.domains`.
+**How**: server-side only (`src/server/Repo/source.ts`). Requests carry an
+`Authorization: Bearer <token>` header, an `apikey: <publishable key>`
+header, and the domain-id query parameter. **No user data is sent** — only
+content ids are requested. The webview/client can never reach this host; it
+only calls the app's own `/api/*` routes.
+
+**Legal**: [Privacy Policy](docs/privacy-policy.md) ·
+[Terms & Conditions](docs/terms-and-conditions.md) — publish both (e.g.
+GitHub Pages) and add the hosted URLs to the app details form; Reddit
+requires them for domain review of any app using `fetch`.
 
 ## Launch checklist
 

@@ -12,11 +12,18 @@ import { rdbms, RdbmsUnavailableError, getAPIparticulars } from './source';
  * the content service has nothing to serve and fails init loudly.
  */
 
-const APP_DOMAIN_ID = Number(getAPIparticulars(true));
+const resolveParentId = async (parentId: number | undefined): Promise<number> => {
+  if (parentId !== undefined) return parentId;
+  const raw = await getAPIparticulars(true);
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+    throw new RdbmsUnavailableError(`appDomainId is not a valid domain id: ${raw}`);
+  }
+  return parsed;
+};
 
-export const getDomains = async (
-  parentId = APP_DOMAIN_ID
-): Promise<Domain[]> => {
+export const getDomains = async (parentId?: number): Promise<Domain[]> => {
+  const targetParentId = await resolveParentId(parentId);
   const key = keys.domains();
 
   const cached = await redis.hGetAll(key);
@@ -25,13 +32,13 @@ export const getDomains = async (
     const parsed = cachedFields
       .map((field) => toDomain(cached[field] ?? ''))
       .filter((domain): domain is Domain => domain !== null)
-      .filter((domain) => domain.parent_id === parentId);
+      .filter((domain) => domain.parent_id === targetParentId);
     if (parsed.length > 0) return parsed.sort((a, b) => a.id - b.id);
   }
 
-  const domains = await rdbms.fetchDomains(parentId);
+  const domains = await rdbms.fetchDomains(targetParentId);
   if (domains.length === 0) {
-    if (parentId === 0) {
+    if (targetParentId === 0) {
       throw new RdbmsUnavailableError('No domains available');
     }
     return [];

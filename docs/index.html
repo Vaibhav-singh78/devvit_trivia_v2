@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chronicle-shift — Quiz game for Reddit</title>
+    <meta
+      name="description"
+      content="chronicle-shift is a quiz game for Reddit built on Devvit. Explore domains and question sets, play the rolling Daily Mix, and build streaks on the leaderboard."
+    />
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #171a21;
+        --border: #262b36;
+        --text: #e8ebf0;
+        --muted: #9aa3b2;
+        --accent: #ff4500;
+        --accent-hover: #ff5c1f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      header {
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 17, 21, 0.9);
+        position: sticky;
+        top: 0;
+        backdrop-filter: blur(8px);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 60px;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 18px;
+        font-size: 0.92rem;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+      }
+
+      .nav-links a:hover {
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .hero {
+        padding: 72px 0 48px;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        border: 1px solid rgba(255, 69, 0, 0.35);
+        background: rgba(255, 69, 0, 0.08);
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 5vw, 3rem);
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        margin: 0 0 16px;
+      }
+
+      .lead {
+        color: var(--muted);
+        font-size: 1.08rem;
+        max-width: 620px;
+        margin: 0 auto 28px;
+      }
+
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        padding: 11px 20px;
+        border-radius: 999px;
+        transition: background 0.15s ease;
+      }
+
+      .cta:hover {
+        background: var(--accent-hover);
+        text-decoration: none;
+      }
+
+      section {
+        padding: 32px 0;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+
+      .card h2,
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 1.05rem;
+        letter-spacing: -0.01em;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+      }
+
+      .section-title {
+        margin: 0 0 18px;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        margin-top: 32px;
+        padding: 24px 0 40px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 8px;
+      }
+
+      @media (max-width: 560px) {
+        .nav-links {
+          gap: 12px;
+          font-size: 0.86rem;
+        }
+
+        .hero {
+          padding: 52px 0 36px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="./">chronicle-shift</a>
+        <nav class="nav-links" aria-label="Site links">
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="hero">
+        <span class="eyebrow">A Devvit game for Reddit</span>
+        <h1>Chronicle the shift.<br />Test what you know.</h1>
+        <p class="lead">
+          chronicle-shift is a quiz game built for Reddit. Explore topic
+          domains and question sets, race the clock, keep your streak alive,
+          and climb your subreddit's leaderboard — plus a rolling Daily Mix of
+          fresh questions.
+        </p>
+        <a class="cta" href="https://developers.reddit.com/apps/chronicle-shift">
+          Play on Reddit
+        </a>
+      </div>
+
+      <section aria-labelledby="features">
+        <h2 class="section-title" id="features">What's inside</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Domains &amp; sets</h3>
+            <p>
+              Browse categories down to curated question sets, each with timed
+              and untimed questions across difficulty levels.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Daily Mix</h3>
+            <p>
+              A rolling 10-day window of new questions, freshest first, with
+              progress tracked per player.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Stats &amp; streaks</h3>
+            <p>
+              Earn points for correct answers, track your best streak, and see
+              correct vs. wrong totals over time.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Leaderboard</h3>
+            <p>
+              Every subreddit installation keeps its own leaderboard, so you
+              compete with your community.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="legal">
+        <h2 class="section-title" id="legal">Legal</h2>
+        <div class="grid">
+          <div class="card">
+            <h3><a href="privacy-policy.html">Privacy Policy</a></h3>
+            <p>
+              What information the App handles, where gameplay data lives, and
+              what is never sent to third parties.
+            </p>
+          </div>
+          <div class="card">
+            <h3><a href="terms-and-conditions.html">Terms &amp; Conditions</a></h3>
+            <p>
+              Rules for using the App, gameplay and leaderboard terms, and
+              user-contributed content.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>chronicle-shift — a quiz game for Reddit, built on Devvit.</p>
+        <div class="footer-links">
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms &amp; Conditions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -76,7 +76,7 @@
     "redis": true,
     "http": {
       "enable": true,
-      "domains": ["supabase.co"]
+      "domains": ["gqeavtismavgozppqxpi.supabase.co"]
     }
   }
 }

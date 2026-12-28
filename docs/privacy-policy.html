@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — chronicle-shift</title>
+    <meta
+      name="description"
+      content="Privacy Policy for chronicle-shift, a quiz game for Reddit built on Devvit."
+    />
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #171a21;
+        --border: #262b36;
+        --text: #e8ebf0;
+        --muted: #9aa3b2;
+        --accent: #ff4500;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      header {
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 17, 21, 0.9);
+        position: sticky;
+        top: 0;
+        backdrop-filter: blur(8px);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 60px;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 18px;
+        font-size: 0.92rem;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+      }
+
+      .nav-links a:hover,
+      .nav-links a[aria-current='page'] {
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      main {
+        padding: 44px 0 56px;
+      }
+
+      h1 {
+        font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        margin: 0 0 8px;
+      }
+
+      .effective {
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin: 0 0 32px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        margin-bottom: 18px;
+      }
+
+      h2 {
+        font-size: 1.12rem;
+        letter-spacing: -0.01em;
+        margin: 0 0 10px;
+      }
+
+      p {
+        margin: 0 0 12px;
+      }
+
+      p:last-child,
+      ul:last-child,
+      ol:last-child {
+        margin-bottom: 0;
+      }
+
+      ul,
+      ol {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      code {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 1px 5px;
+        font-size: 0.88em;
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 24px 0 40px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 8px;
+      }
+
+      @media (max-width: 560px) {
+        .nav-links {
+          gap: 12px;
+          font-size: 0.86rem;
+        }
+
+        .card {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="./">chronicle-shift</a>
+        <nav class="nav-links" aria-label="Site links">
+          <a href="privacy-policy.html" aria-current="page">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <h1>Privacy Policy — chronicle-shift</h1>
+      <p class="effective"><strong>Effective date:</strong> December 27, 2026</p>
+
+      <section class="card">
+        <h2>Overview</h2>
+        <p>
+          chronicle-shift ("the App") is a quiz game that runs on Reddit as a
+          Devvit web app, operated by u/WorkingIntention1 ("we", "us"). This
+          policy explains what information the App handles when you play it.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Information we collect and store</h2>
+        <ol>
+          <li>
+            <strong>Reddit identity</strong> — your Reddit username and user ID.
+            Reddit provides these automatically when you open the App. They are
+            used solely as the key for your game statistics and leaderboard
+            entry.
+          </li>
+          <li>
+            <strong>Gameplay data</strong> — your answers, scores, streaks,
+            completed question sets, and leaderboard rank. This is stored on
+            Reddit's own servers (Devvit Redis) and is scoped to the subreddit
+            where the App is installed.
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Information we send to third parties</h2>
+        <ul>
+          <li>
+            The App's server downloads quiz content (categories, question sets,
+            questions) from our content service hosted on <strong>Supabase</strong>
+            (<code>gqeavtismavgozppqxpi.supabase.co</code>). Only content
+            identifiers are requested from that service.
+            <strong
+              >No personal data, username, or gameplay information is ever sent
+              to Supabase</strong
+            >
+            or to any other third party.
+          </li>
+          <li>Supabase is used exclusively as a content database for the App.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Information we do NOT collect</h2>
+        <ul>
+          <li>No email address, real name, or contact details</li>
+          <li>No cookies, tracking pixels, or device fingerprints</li>
+          <li>No analytics, advertising, or profiling of any kind</li>
+          <li>No location or hardware data</li>
+          <li>
+            We do not sell, rent, or share any information with advertisers or
+            data brokers.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Data storage and retention</h2>
+        <ul>
+          <li>
+            All gameplay data resides in Reddit's infrastructure for as long as
+            the App is installed in the relevant subreddit. Removing the App may
+            remove or orphan this data.
+          </li>
+          <li>
+            We do not operate any separate database containing your personal
+            information.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Children's privacy</h2>
+        <p>
+          The App is available to Reddit users of all ages permitted by Reddit's
+          own terms. We do not knowingly collect personal information from
+          anyone beyond the Reddit-provided identifiers described above.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Changes to this policy</h2>
+        <p>
+          We may update this policy from time to time. The current version will
+          always be published at this page's URL, with the effective date
+          updated at the top.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Contact</h2>
+        <p>
+          Questions about this policy: send a message to
+          <strong>u/WorkingIntention1</strong> on Reddit.
+        </p>
+        <p>
+          Reddit's own privacy policy:
+          <a href="https://www.redditinc.com/policies/privacy-policy"
+            >https://www.redditinc.com/policies/privacy-policy</a
+          >
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>chronicle-shift — a quiz game for Reddit, built on Devvit.</p>
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="terms-and-conditions.html">Terms &amp; Conditions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -15,3 +15,6 @@ keys; cross-community data would live behind the HTTP content service.
 | `user(userId)` | hash | `lifetime_score`, `games_played`, `correct`, `wrong`, `current_streak`, `best_streak` + flat `d:{domainId}:score` / `d:{domainId}:correct` / `d:{domainId}:wrong` |
 | `completed(userId)` | zset | member `setId`, score `completedAt` (epoch s) |
 | `leaderboard()` | zset | member `userId`, score `lifetime_score` |
+| `submissions()` | zset | member submission comment id (`t1_…`), score `created_at` (epoch ms) — moderation queue, newest first |
+| `submissionRecords()` | hash | field comment id → JSON `SubmissionRecord` (`id`, `kind`, `target`, `title`, `username`, `created_at`, `status`) |
+| `hiddenTargets()` | hash | field target (`domain:{id}` / `set:{id}` / `question:{setId}:{setIndex}`) → `1`; filtered out of all content reads |

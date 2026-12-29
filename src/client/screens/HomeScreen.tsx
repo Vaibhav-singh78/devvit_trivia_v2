@@ -8,6 +8,7 @@ type HomeScreenProps = {
   onOpenDomain: (domain: Domain) => void;
   onPlayDaily: () => void;
   onContribute: () => void;
+  onModerate: () => void;
 };
 
 const Stat = ({ label, value }: { label: string; value: string | number }) => (
@@ -25,6 +26,7 @@ export const HomeScreen = ({
   onOpenDomain,
   onPlayDaily,
   onContribute,
+  onModerate,
 }: HomeScreenProps) => {
   const stats = init.stats;
   const domainTitles = new Map(init.domains.map((domain) => [domain.id, domain.title]));
@@ -75,6 +77,21 @@ export const HomeScreen = ({
           </span>
           <span className="text-gray-500">→</span>
         </button>
+
+        {init.isMod && (
+          <button
+            className="flex cursor-pointer items-center justify-between rounded-xl border border-gray-700 bg-gray-800/60 px-4 py-3 text-left transition-colors hover:border-gray-500"
+            onClick={onModerate}
+          >
+            <span>
+              <span className="font-semibold">Moderation</span>
+              <span className="ml-2 text-sm text-gray-400">
+                Review and remove user contributions
+              </span>
+            </span>
+            <span className="text-gray-500">→</span>
+          </button>
+        )}
 
         <section className="flex flex-col gap-2">
           <h2 className={sectionTitle}>Top players</h2>

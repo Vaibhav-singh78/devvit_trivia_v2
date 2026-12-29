@@ -54,4 +54,7 @@ test('key builders produce the registry shapes from redisTypes.md', () => {
   assert.equal(keys.user('t2_user'), 'u:t2_user');
   assert.equal(keys.completed('t2_user'), 'u:t2_user:c');
   assert.equal(keys.leaderboard(), 'lb');
+  assert.equal(keys.submissions(), 'mod:subs');
+  assert.equal(keys.submissionRecords(), 'mod:sub');
+  assert.equal(keys.hiddenTargets(), 'mod:hidden');
 });

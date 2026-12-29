@@ -59,6 +59,18 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   Nothing is saved if that comment cannot be posted. Once write endpoints
   exist on the content service, set `CHRONICLE_LOCAL_AUTHORING=false` (or run
   in production) so writes persist there instead of local Redis.
+- **Moderation** (post-moderation; in-app): each submission is recorded in
+  `mod:subs` / `mod:sub` (comment id → `SubmissionRecord` with kind, target,
+  author and status). Viewers who are moderators of the subreddit with `all` or
+  `posts` permission (`getModPermissionsForSubreddit`) get `isMod: true` from
+  `/api/init` and a **Moderation** button on the home screen (`ModScreen`).
+  `GET /api/mod/queue` lists submissions newest first.
+  `POST /api/mod/remove` adds the target to `mod:hidden` (filtered out of
+  domains, sets, questions, answer judging and Daily Mix, and surviving the
+  12 h sync / 24 h cache TTL) and then deletes the Reddit comment via
+  `reddit.getCommentById(id).remove()`; `POST /api/mod/restore` un-hides the
+  target in the app (the comment stays deleted). Mod actions are rate-limited
+  (60/min per instance) and capped at 16 KB per body.
 
 ## Data & scaling
 
@@ -71,6 +83,9 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   per domain, questions per set — never a list-all scan.
 - Authoring writes are rate-limited (20/min per instance) and capped at 16 KB
   per request body.
+- Moderation takedowns are stored as hidden target keys (`mod:hidden`) and
+  applied at read time, so they work for content from either the content
+  service or local Redis and are reversible.
 
 ## Fetch Domains
 

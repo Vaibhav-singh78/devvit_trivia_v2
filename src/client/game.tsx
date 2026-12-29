@@ -7,6 +7,7 @@ import { useInit } from './hooks/useInit';
 import type { QuizSource, QuizSummary } from './hooks/useQuiz';
 import { AuthorScreen } from './screens/AuthorScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { ModScreen } from './screens/ModScreen';
 import { QuizScreen } from './screens/QuizScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { SetsScreen } from './screens/SetsScreen';
@@ -21,6 +22,7 @@ type Route =
   | { name: 'home' }
   | { name: 'sets'; domain: Domain }
   | { name: 'author' }
+  | { name: 'mod' }
   | QuizRoute
   | { name: 'results'; summary: QuizSummary; retry: QuizRoute };
 
@@ -79,8 +81,13 @@ export const App = () => {
           navigate({ name: 'quiz', source: { kind: 'daily' }, label: 'Daily Mix' })
         }
         onContribute={() => navigate({ name: 'author' })}
+        onModerate={() => navigate({ name: 'mod' })}
       />
     );
+  }
+
+  if (route.name === 'mod') {
+    return <ModScreen onBack={goBack} />;
   }
 
   if (route.name === 'author') {

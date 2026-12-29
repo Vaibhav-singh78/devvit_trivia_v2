@@ -33,6 +33,7 @@ import {
   recordAnswer,
 } from '../Repo/user';
 import { authoring } from './authoring';
+import { isModerator, mod } from './mod';
 import { isAnswerRequest, isValidImagePath, parseId } from './validation';
 
 type ErrorResponse = {
@@ -69,11 +70,12 @@ api.get('/init', async (c) => {
 
   try {
     const user = identity();
-    const [stats, rank, top, domains] = await Promise.all([
+    const [stats, rank, top, domains, isMod] = await Promise.all([
       user !== null ? getStats(user) : Promise.resolve(null),
       user !== null ? getRank(user) : Promise.resolve(null),
       getLeaderboardTop(10),
       getDomains(0),
+      isModerator(),
     ]);
 
     return c.json<InitResponse>(
@@ -81,6 +83,7 @@ api.get('/init', async (c) => {
         type: 'init',
         postId,
         username: user ?? 'guest',
+        isMod,
         stats,
         rank,
         top,
@@ -278,3 +281,4 @@ api.get('/images', async (c) => {
 });
 
 api.route('/authoring', authoring);
+api.route('/mod', mod);

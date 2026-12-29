@@ -10,6 +10,8 @@ import type {
   DailyResponse,
   DomainsResponse,
   InitResponse,
+  ModActionResponse,
+  ModQueueResponse,
   QuestionsResponse,
   SetsResponse,
 } from '../../shared/schema';
@@ -112,5 +114,23 @@ export const postCreateQuestion = async (
 ): Promise<AuthorQuestionResponse> => {
   const data = await postJson<AuthorQuestionResponse>('/api/authoring/question', body);
   if (data.type !== 'author-question') throw new Error('Unexpected author-question response');
+  return data;
+};
+
+export const fetchModQueue = async (): Promise<ModQueueResponse> => {
+  const data = await getJson<ModQueueResponse>('/api/mod/queue');
+  if (data.type !== 'mod-queue') throw new Error('Unexpected mod-queue response');
+  return data;
+};
+
+export const postModRemove = async (id: string): Promise<ModActionResponse> => {
+  const data = await postJson<ModActionResponse>('/api/mod/remove', { id });
+  if (data.type !== 'mod-action') throw new Error('Unexpected mod-action response');
+  return data;
+};
+
+export const postModRestore = async (id: string): Promise<ModActionResponse> => {
+  const data = await postJson<ModActionResponse>('/api/mod/restore', { id });
+  if (data.type !== 'mod-action') throw new Error('Unexpected mod-action response');
   return data;
 };

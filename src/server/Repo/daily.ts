@@ -11,6 +11,8 @@ import {
   decodeAnswer,
   keys,
 } from '../../shared/schema';
+import { getHiddenTargets } from './moderation';
+import { questionTarget, setTarget } from './moderationRules';
 import { toAdhocSet } from './parse';
 import { getQuestions } from './question';
 import { seedDailyAdhocSet } from './seed';
@@ -87,8 +89,18 @@ export const getDailyQuestions = async (userId: string): Promise<DailyResponse> 
     return { type: 'daily', set, questions: [] };
   }
 
+  const hidden = await getHiddenTargets();
+  const visible = pending.filter(
+    (ref) =>
+      !hidden.has(setTarget(ref.setId)) &&
+      !hidden.has(questionTarget(ref.setId, ref.index))
+  );
+  if (visible.length === 0) {
+    return { type: 'daily', set, questions: [] };
+  }
+
   const neededSetIds = new Set<number>();
-  for (const ref of pending) neededSetIds.add(ref.setId);
+  for (const ref of visible) neededSetIds.add(ref.setId);
 
   const bySet = new Map<number, Map<number, Question>>();
   await Promise.all(
@@ -101,7 +113,7 @@ export const getDailyQuestions = async (userId: string): Promise<DailyResponse> 
   );
 
   const questions: QuestionPayload[] = [];
-  for (const ref of pending) {
+  for (const ref of visible) {
     const question = bySet.get(ref.setId)?.get(ref.index);
     if (!question) continue;
     const decoded = decodeAnswer(question.answer);

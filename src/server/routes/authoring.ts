@@ -6,9 +6,13 @@ import type {
   AuthorQuestionResponse,
   AuthorSetResponse,
   DomainsResponse,
+  SubmissionKind,
+  SubmissionRecord,
 } from '../../shared/schema';
 import { createDomain, createQuestion, createQuestionSet } from '../Repo/authoring';
 import { getAllDomains } from '../Repo/domain';
+import { recordSubmission } from '../Repo/moderation';
+import { domainTarget, questionTarget, setTarget } from '../Repo/moderationRules';
 import { getQuestionSet } from '../Repo/qset';
 import { RdbmsUnavailableError } from '../Repo/source';
 import {
@@ -60,18 +64,18 @@ const currentUsername = (): string | null => {
  * posted as a comment authored by the submitting user (User Actions,
  * runAs: 'USER') on the app post. If that fails, nothing is saved.
  */
-const publishSubmission = async (text: string): Promise<boolean> => {
+const publishSubmission = async (text: string): Promise<string | null> => {
   const postId = context.postId;
   if (postId === undefined) {
     console.error('API Author Publish Error: postId missing from context');
-    return false;
+    return null;
   }
   try {
-    await reddit.submitComment({ id: postId, text, runAs: 'USER' });
-    return true;
+    const comment = await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+    return comment.id;
   } catch (error) {
     console.error('API Author Publish Error:', error);
-    return false;
+    return null;
   }
 };
 
@@ -79,6 +83,32 @@ const publishFailed = (): ErrorResponse => ({
   status: 'error',
   message: 'Could not publish your submission as a comment — please try again',
 });
+
+/**
+ * Links the published comment to the stored content so moderators can review
+ * and take it down. Failing to record it must not lose an already-saved item.
+ */
+const recordSubmissionSafe = async (
+  commentId: string,
+  kind: SubmissionKind,
+  target: string,
+  title: string
+): Promise<void> => {
+  const record: SubmissionRecord = {
+    id: commentId,
+    kind,
+    target,
+    title,
+    username: currentUsername(),
+    created_at: Date.now(),
+    status: 'visible',
+  };
+  try {
+    await recordSubmission(record);
+  } catch (error) {
+    console.error('API Author Record Error:', error);
+  }
+};
 
 export const authoring = new Hono();
 
@@ -149,7 +179,7 @@ authoring.post('/domain', authorBodyLimit, async (c) => {
       }
       parentTitle = parent.title;
     }
-    const published = await publishSubmission(
+    const commentId = await publishSubmission(
       formatDomainSubmission({
         username: currentUsername(),
         title: body.title.trim(),
@@ -157,7 +187,7 @@ authoring.post('/domain', authorBodyLimit, async (c) => {
         parentTitle,
       })
     );
-    if (!published) {
+    if (commentId === null) {
       return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const domain = await createDomain({
@@ -166,6 +196,12 @@ authoring.post('/domain', authorBodyLimit, async (c) => {
       desc: body.desc.trim(),
       image_url: body.image_url.trim(),
     });
+    await recordSubmissionSafe(
+      commentId,
+      'domain',
+      domainTarget(domain.id),
+      domain.title
+    );
     return c.json<AuthorDomainResponse>({ type: 'author-domain', domain }, 200);
   } catch (error) {
     console.error('API Author Domain Error:', error);
@@ -209,7 +245,7 @@ authoring.post('/set', authorBodyLimit, async (c) => {
         400
       );
     }
-    const published = await publishSubmission(
+    const commentId = await publishSubmission(
       formatSetSubmission({
         username: currentUsername(),
         title: body.title.trim(),
@@ -217,7 +253,7 @@ authoring.post('/set', authorBodyLimit, async (c) => {
         domainTitle: domain.title,
       })
     );
-    if (!published) {
+    if (commentId === null) {
       return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const set = await createQuestionSet({
@@ -226,6 +262,7 @@ authoring.post('/set', authorBodyLimit, async (c) => {
       desc: body.desc.trim(),
       image_url: body.image_url.trim(),
     });
+    await recordSubmissionSafe(commentId, 'set', setTarget(set.set_id), set.title);
     return c.json<AuthorSetResponse>({ type: 'author-set', set }, 200);
   } catch (error) {
     console.error('API Author Set Error:', error);
@@ -268,7 +305,7 @@ authoring.post('/question', authorBodyLimit, async (c) => {
         400
       );
     }
-    const published = await publishSubmission(
+    const commentId = await publishSubmission(
       formatQuestionSubmission({
         username: currentUsername(),
         setTitle: set.title,
@@ -277,7 +314,7 @@ authoring.post('/question', authorBodyLimit, async (c) => {
         correct: body.correct,
       })
     );
-    if (!published) {
+    if (commentId === null) {
       return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const saved = await createQuestion(body.setId, {
@@ -288,6 +325,12 @@ authoring.post('/question', authorBodyLimit, async (c) => {
       timeOut: body.timeOut,
       level: body.level,
     });
+    await recordSubmissionSafe(
+      commentId,
+      'question',
+      questionTarget(body.setId, saved.set_index),
+      body.question.trim()
+    );
     return c.json<AuthorQuestionResponse>(
       {
         type: 'author-question',

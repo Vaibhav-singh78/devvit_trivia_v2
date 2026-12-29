@@ -1,6 +1,8 @@
 import { redis } from '@devvit/web/server';
 import type { Domain } from '../../shared/schema';
 import { keys } from '../../shared/schema';
+import { getHiddenTargets } from './moderation';
+import { domainTarget } from './moderationRules';
 import { toDomain } from './parse';
 import { rdbms, RdbmsUnavailableError, getAPIparticulars } from './source';
 
@@ -25,6 +27,8 @@ const resolveParentId = async (parentId: number | undefined): Promise<number> =>
 export const getDomains = async (parentId?: number): Promise<Domain[]> => {
   const targetParentId = await resolveParentId(parentId);
   const key = keys.domains();
+  const hidden = await getHiddenTargets();
+  const isVisible = (domain: Domain): boolean => !hidden.has(domainTarget(domain.id));
 
   const cached = await redis.hGetAll(key);
   const cachedFields = Object.keys(cached);
@@ -33,7 +37,11 @@ export const getDomains = async (parentId?: number): Promise<Domain[]> => {
       .map((field) => toDomain(cached[field] ?? ''))
       .filter((domain): domain is Domain => domain !== null)
       .filter((domain) => domain.parent_id === targetParentId);
-    if (parsed.length > 0) return parsed.sort((a, b) => a.id - b.id);
+    if (parsed.length > 0) {
+      return parsed
+        .filter(isVisible)
+        .sort((a, b) => a.id - b.id);
+    }
   }
 
   const domains = await rdbms.fetchDomains(targetParentId);
@@ -50,7 +58,9 @@ export const getDomains = async (parentId?: number): Promise<Domain[]> => {
   }
   await redis.hSet(key, backfill);
 
-  return domains.sort((a, b) => a.id - b.id);
+  return domains
+    .filter(isVisible)
+    .sort((a, b) => a.id - b.id);
 };
 
 /** Full domain tree (breadth-first from the roots), sorted by id. */

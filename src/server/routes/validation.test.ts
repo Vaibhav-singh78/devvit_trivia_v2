@@ -7,6 +7,7 @@ import {
   isCreateDomainRequest,
   isCreateQuestionRequest,
   isCreateSetRequest,
+  isModActionRequest,
   isValidImagePath,
   parseId,
 } from './validation.ts';
@@ -35,6 +36,17 @@ test('isAnswerRequest validates required fields and types', () => {
   assert.equal(isAnswerRequest(null), false);
   assert.equal(isAnswerRequest([]), false);
   assert.equal(isAnswerRequest('answer'), false);
+});
+
+test('isModActionRequest requires a non-empty bounded id', () => {
+  assert.equal(isModActionRequest({ id: 't1_abc123' }), true);
+  assert.equal(isModActionRequest({ id: '' }), false);
+  assert.equal(isModActionRequest({ id: '   ' }), false);
+  assert.equal(isModActionRequest({ id: 'x'.repeat(41) }), false);
+  assert.equal(isModActionRequest({ id: 42 }), false);
+  assert.equal(isModActionRequest({}), false);
+  assert.equal(isModActionRequest(null), false);
+  assert.equal(isModActionRequest([]), false);
 });
 
 test('isCreateDomainRequest validates parent and text bounds', () => {

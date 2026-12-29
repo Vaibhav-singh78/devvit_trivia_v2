@@ -152,6 +152,8 @@ export type InitResponse = {
   type: 'init';
   postId: string;
   username: string;
+  /** True when the viewer is a moderator of this subreddit with `all` or `posts` permission. */
+  isMod: boolean;
   stats: UserStats | null;
   rank: number | null;
   top: LeaderboardEntry[];
@@ -245,6 +247,44 @@ export type AuthorQuestionResponse = {
   no_of_question: number;
 };
 
+// ——— Moderation (user-contributed content; post-moderation) ———
+
+export type SubmissionKind = 'domain' | 'set' | 'question';
+
+export type SubmissionStatus = 'visible' | 'removed';
+
+/**
+ * Registry entry for one contributed item. `id` is the Reddit comment id
+ * (`t1_…`) published for the submission (User Actions); `target` addresses the
+ * stored content: `domain:{id}` | `set:{id}` | `question:{setId}:{setIndex}`.
+ */
+export type SubmissionRecord = {
+  id: string;
+  kind: SubmissionKind;
+  target: string;
+  title: string;
+  username: string | null;
+  created_at: number;
+  status: SubmissionStatus;
+};
+
+export type ModQueueResponse = {
+  type: 'mod-queue';
+  submissions: SubmissionRecord[];
+};
+
+export type ModActionRequest = {
+  id: string;
+};
+
+export type ModActionResponse = {
+  type: 'mod-action';
+  id: string;
+  status: SubmissionStatus;
+  /** True when the public Reddit comment was removed by this action. */
+  comment_removed: boolean;
+};
+
 /**
  * Points awarded for a correct answer, weighted by question level.
  * Exact numbers TBD — single source for server judging and client display.
@@ -275,4 +315,10 @@ export const keys = {
   completed: (userId: string) => `u:${userId}:c`,
   /** installation zset: member=userId, score=lifetime_score */
   leaderboard: () => `lb`,
+  /** installation zset: member=submission comment id, score=created_at (epoch ms) */
+  submissions: () => `mod:subs`,
+  /** installation hash: comment id → JSON SubmissionRecord */
+  submissionRecords: () => `mod:sub`,
+  /** installation hash: hidden target key → '1' (filtered out of all reads) */
+  hiddenTargets: () => `mod:hidden`,
 } as const;

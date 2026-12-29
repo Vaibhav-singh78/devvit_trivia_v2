@@ -3,6 +3,7 @@ import type {
   CreateDomainRequest,
   CreateQuestionRequest,
   CreateSetRequest,
+  ModActionRequest,
 } from '../../shared/schema';
 
 export const MAX_TITLE = 80;
@@ -71,6 +72,9 @@ export const isValidImagePath = (value: unknown): value is string => {
     (extension) => lower.endsWith(extension) && lower.length > extension.length
   );
 };
+
+export const isModActionRequest = (value: unknown): value is ModActionRequest =>
+  isRecord(value) && isNonEmptyText(value.id, 40);
 
 export const isCreateDomainRequest = (value: unknown): value is CreateDomainRequest =>
   isRecord(value) &&

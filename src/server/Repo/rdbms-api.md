@@ -8,17 +8,19 @@ auth, exact endpoint/request/response details, error matrix) is
 [`DEVVIT_API.md`](../DEVVIT_API.md); this document is the service contract
 the app codes against.
 
-> **Status:** reads are live. **Writes (§5–7) are planned** — the deployed
-> service is GET-only today (POST → `405`), so the Contribute flow fails with
-> a friendly "not supported yet" message until the POST endpoints below exist.
+> **Status:** reads are live; the deployed service is **GET-only** (POST →
+> `405`). User contributions are therefore stored locally in each
+> installation's Redis (`Repo/authoring.ts`, keys `a:*`) and merged onto the
+> fetched content on reads. §5–7 remain the future contract if the service
+> ever adds write endpoints.
 
-Two authoring entry points feed the same database:
+Two authoring entry points:
 
 1. **Platform representative** writes rows directly in the database; the app
    server pulls them on a 12-hour schedule (see *Scheduled sync*).
 2. **Users** contribute through the client (Contribute screen) → app server →
-   the write API below; content is live immediately (write-through to the
-   author's install cache).
+   installation-scoped Redis overlay (`a:domains`, `a:qsets`, `a:q:{setId}`),
+   live immediately for that installation and never sent to the service.
 
 ## How the app consumes the service
 
@@ -28,16 +30,14 @@ src/server/Repo/source.ts   RdbmsSource = {
                               fetchQuestionSet(setId): Promise<QuestionSet | null>
                               fetchQuestionSets(domainId): Promise<QuestionSet[]>
                               fetchDomains(parentId): Promise<Domain[]>
-                              saveDomain(NewDomain): Promise<Domain>
-                              saveQuestionSet(NewQuestionSet): Promise<QuestionSet>
-                              saveQuestion(setId, NewQuestion): Promise<SavedQuestion>
                             }
 ```
 
-`httpSource` implements the contract with runtime shape guards and the wire →
-app field mapping (`options` + `correct_answer` → `encodeAnswer`). Writes
-(`save*`) throw `RdbmsUnavailableError("…not supported yet")` until §5–7 exist
-— only the error message changes when they land.
+`httpSource` implements the read contract with runtime shape guards and the
+wire → app field mapping (`options` + `correct_answer` → `encodeAnswer`).
+Every read failure (not configured, unauthorized, unreachable, bad shape)
+falls back to the bundled `seed.ts` dataset in every environment (production
+included).
 
 - **Config**: `rdbmsApiBase` / `rdbmsApiToken` app settings (production)
   → `RDBMS_API_BASE` / `RDBMS_API_TOKEN` env (playtest-only fallback, ignored
@@ -58,9 +58,10 @@ app field mapping (`options` + `correct_answer` → `encodeAnswer`). Writes
 | daily set | assembled from adhoc refs + answered flags | No direct service call |
 
 > Known limitation: a **new question added to an existing set** reaches other
-> installs only when that set's 24 h cache expires (then cache-aside refetch
-> also zAdds the daily ref). Metadata changes (new domain/set) propagate on
-> the next 12 h sync.
+> installs only when that set's 24 h cache expires and cache-aside refetches.
+> Metadata changes (new domain/set) propagate on the next 12 h sync. The
+> daily refs zset is seeded from the bundled seed dataset on first use and
+> extended by user-authored questions; base service rows do not add refs.
 
 ## HTTP API — reads (v1)
 
@@ -125,18 +126,16 @@ tree from `0` using returned ids.
 - `set_index`: 0-based position within the set; unique per set; the app's
   question identity is `(set_id, set_index)`.
 
-## HTTP API — writes (app server → service) — PLANNED, NOT YET IMPLEMENTED
+## HTTP API — writes (app server → service) — NOT IMPLEMENTED / NOT USED
 
-> The deployed service is **GET-only** today: any non-GET → `405`. These three
-> endpoints are the contract `httpSource.save*` is waiting on; until they
-> exist, `saveDomain` / `saveQuestionSet` / `saveQuestion` throw
-> `RdbmsUnavailableError("Adding content isn't supported yet — content is
-> managed by the admins")` and the Contribute screen shows that message.
+> The deployed service is **GET-only** today: any non-GET → `405`. The app no
+> longer calls these endpoints — user contributions are stored in the
+> installation's Redis overlay (`Repo/authoring.ts`). The spec below documents
+> the contract if service-side writes are added later.
 
-Used by the user-authoring flow (`POST /api/authoring/*`). Only the app server
-calls these (never browsers). Same Bearer auth as the reads. The service owns
-**all** ids and timestamps and re-checks every invariant below even though the
-app validates first.
+Only the app server would call these (never browsers). Same Bearer auth as the
+reads. The service owns **all** ids and timestamps and re-checks every
+invariant below even though the app validates first.
 
 ### 5. `POST /domains`
 
@@ -278,9 +277,9 @@ questions within 24 h (when their set's cache expires and refetches).
 
 Reference implementation of the read shape: `seed.ts` (`FetchedQuestion` rows
 produced with `encodeAnswer`) — the service should round-trip these structures
-for drop-in parity. App-side write inputs are `NewDomain` / `NewQuestionSet` /
-`NewQuestion` in `source.ts` (`correct`/`timeOut` naming maps to
-`correct_answer`/`timeout_seconds` on the HTTP wire).
+for drop-in parity. App-side authoring inputs are `NewDomain` /
+`NewQuestionSet` / `NewQuestion` in `Repo/authoring.ts` (`correct`/`timeOut`
+naming maps to `correct_answer`/`timeout_seconds` if ever sent on the wire).
 
 ## Out of scope (v1)
 
@@ -297,7 +296,8 @@ for drop-in parity. App-side write inputs are `NewDomain` / `NewQuestionSet` /
 
 ## Swap checklist
 
-1. Service implements the 4 read + 3 write endpoints with the invariants above.
+1. Service implements the 4 read endpoints with the invariants above (write
+   endpoints are optional; the app already persists user content in Redis).
 2. Add the host to `permissions.http.domains` in `devvit.json`.
 3. Add `httpSource` in `source.ts` (read mapping per the field table; write
    mapping `correct`→`correct_answer`, `timeOut`→`timeout_seconds`; throw

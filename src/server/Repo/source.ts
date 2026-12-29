@@ -1,7 +1,6 @@
 import { settings } from '@devvit/web/server';
 import type { Domain, FetchedQuestion, QuestionSet } from '../../shared/schema';
 import { encodeAnswer } from '../../shared/schema';
-import { isProduction, seedReadFallbackEnabled } from './flags';
 import { seedDomains, seedQuestions, seedQuestionSets } from './seed';
 
 /**
@@ -15,8 +14,12 @@ import { seedDomains, seedQuestions, seedQuestionSets } from './seed';
  *
  * Error classification (DEVVIT_API.md §6): 401 → config problem (logged
  * distinctly), 400/404/405 → caller bug, network/500 → RdbmsUnavailableError.
- * Writes: the service is GET-only today, so save* fail with a friendly message
- * until POST endpoints exist (spec: rdbms-api.md).
+ * Whenever any read fails (not configured, unauthorized, unreachable, bad
+ * shape) the bundled seed dataset is served instead, in every environment,
+ * so gameplay never depends on the external service being reachable.
+ *
+ * The service is GET-only: user contributions are kept in this installation's
+ * Redis (see authoring.ts) and merged onto the fetched content on reads.
  */
 export type RdbmsSource = {
   fetchQuestions(setId: number): Promise<FetchedQuestion[]>;
@@ -25,39 +28,6 @@ export type RdbmsSource = {
   fetchQuestionSets(domainId: number): Promise<QuestionSet[]>;
   /** Children of a domain — `parentId` 0 returns the roots. */
   fetchDomains(parentId: number): Promise<Domain[]>;
-  saveDomain(input: NewDomain): Promise<Domain>;
-  saveQuestionSet(input: NewQuestionSet): Promise<QuestionSet>;
-  saveQuestion(setId: number, input: NewQuestion): Promise<SavedQuestion>;
-};
-
-export type NewDomain = {
-  parent_id: number;
-  image_url: string;
-  title: string;
-  desc: string;
-};
-
-export type NewQuestionSet = {
-  domain_id: number;
-  image_url: string;
-  title: string;
-  desc: string;
-};
-
-export type NewQuestion = {
-  question: string;
-  options: string[];
-  correct: string;
-  image_url: string;
-  timeOut: number;
-  level: number;
-};
-
-/** Service-assigned identity + maintained set counter for a created question. */
-export type SavedQuestion = {
-  set_index: number;
-  added_at: number;
-  no_of_question: number;
 };
 
 export class RdbmsUnavailableError extends Error {
@@ -67,8 +37,8 @@ export class RdbmsUnavailableError extends Error {
   }
 }
 
-const WRITE_PENDING_MESSAGE =
-  "Adding content isn't supported yet — content is managed by the admins";
+const isProduction = (): boolean =>
+  typeof process !== 'undefined' && process.env['NODE_ENV'] === 'production';
 
 const resolveConfig = async (
   envKey: string,
@@ -323,12 +293,10 @@ const toFetchedQuestion = (row: WireQuestion): FetchedQuestion => ({
   added_at: row.added_at,
 });
 
-// Dev/playtest fallback: while the content service is not usable (fetch
-// rejected, not configured, offline), serve the bundled seed dataset so
-// gameplay can be exercised locally. Off in production unless explicitly
-// enabled via CHRONICLE_SEED_FALLBACK=true (see flags.ts).
-const devFallback = <T>(label: string, error: unknown, data: T): T => {
-  if (!seedReadFallbackEnabled()) throw error;
+// Always-on fallback (every environment): while the content service is not
+// usable (fetch rejected, not configured, offline, or the domain is still
+// awaiting approval), serve the bundled seed dataset so the app keeps working.
+const seedFallback = <T>(label: string, error: unknown, data: T): T => {
   console.warn(`rdbms-api ${label} failed — serving local seed data:`, error);
   return data;
 };
@@ -338,7 +306,7 @@ export const httpSource: RdbmsSource = {
     try {
       return await getJson(`/domains?domain=${parentId}`, toDomainList);
     } catch (error) {
-      return devFallback(
+      return seedFallback(
         `domains?domain=${parentId}`,
         error,
         seedDomains.filter((domain) => domain.parent_id === parentId)
@@ -349,7 +317,7 @@ export const httpSource: RdbmsSource = {
     try {
       return await getJson(`/question-sets?domain=${domainId}`, toQuestionSetList);
     } catch (error) {
-      return devFallback(
+      return seedFallback(
         `question-sets?domain=${domainId}`,
         error,
         seedQuestionSets.filter((set) => set.domain_id === domainId)
@@ -366,7 +334,7 @@ export const httpSource: RdbmsSource = {
       }
       return parsed;
     } catch (error) {
-      return devFallback(
+      return seedFallback(
         `question-sets/${setId}`,
         error,
         seedQuestionSets.find((set) => set.set_id === setId) ?? null
@@ -386,19 +354,10 @@ export const httpSource: RdbmsSource = {
     } catch (error) {
       const fallback = seedQuestions[setId];
       if (fallback !== undefined && fallback.length > 0) {
-        return devFallback(`question-sets/${setId}/questions`, error, fallback);
+        return seedFallback(`question-sets/${setId}/questions`, error, fallback);
       }
       throw error;
     }
-  },
-  async saveDomain() {
-    throw new RdbmsUnavailableError(WRITE_PENDING_MESSAGE);
-  },
-  async saveQuestionSet() {
-    throw new RdbmsUnavailableError(WRITE_PENDING_MESSAGE);
-  },
-  async saveQuestion() {
-    throw new RdbmsUnavailableError(WRITE_PENDING_MESSAGE);
   },
 };
 

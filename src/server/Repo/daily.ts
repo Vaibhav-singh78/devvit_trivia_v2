@@ -15,7 +15,7 @@ import { getHiddenTargets } from './moderation';
 import { questionTarget, setTarget } from './moderationRules';
 import { toAdhocSet } from './parse';
 import { getQuestions } from './question';
-import { seedDailyAdhocSet } from './seed';
+import { SEED_REFERENCE_NOW, seedDailyAdhocSet, seedQuestions } from './seed';
 
 /**
  * Daily ad-hoc set assembly.
@@ -56,11 +56,38 @@ export const getDailyAdhocSet = async (): Promise<AdhocSet> => {
 };
 
 /**
+ * First-run seed for the daily refs: bundled seed questions inside the
+ * window, rebased to the current time so the window is always populated on
+ * a fresh installation (authored questions add their own refs on create).
+ */
+const ensureSeedDailyRefs = async (): Promise<void> => {
+  const refsKey = keys.adhocRefs(DAILY_ADHOC_SET_ID);
+  const existing = await redis.zCard(refsKey);
+  if (existing > 0) return;
+
+  const delta = Math.floor(Date.now() / 1000) - SEED_REFERENCE_NOW;
+  const members: { member: string; score: number }[] = [];
+  for (const [setIdRaw, rows] of Object.entries(seedQuestions)) {
+    const setId = Number.parseInt(setIdRaw, 10);
+    if (!Number.isFinite(setId)) continue;
+    for (const row of rows) {
+      members.push({
+        member: `${setId}:${row.question.set_index}`,
+        score: row.added_at + delta,
+      });
+    }
+  }
+  if (members.length === 0) return;
+  await redis.zAdd(refsKey, ...members);
+};
+
+/**
  * Undone questions inside the 10-day window, newest first.
  * Sets whose cache expired are re-fetched via cache-aside.
  */
 export const getDailyQuestions = async (userId: string): Promise<DailyResponse> => {
   const set = await getDailyAdhocSet();
+  await ensureSeedDailyRefs();
   const cutoff = Math.floor(Date.now() / 1000) - DAILY_WINDOW_SECONDS;
 
   const windowRefs = await redis.zRange(

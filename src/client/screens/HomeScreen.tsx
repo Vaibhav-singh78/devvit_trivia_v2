@@ -66,13 +66,14 @@ export const HomeScreen = ({
         </button>
 
         <button
-          className="flex cursor-pointer items-center justify-between rounded-xl border border-gray-700 bg-gray-800/60 px-4 py-3 text-left transition-colors hover:border-gray-500"
+          className="flex cursor-pointer items-center justify-between rounded-xl border border-gray-700 bg-gray-800/60 px-4 py-3 text-left transition-colors enabled:hover:border-gray-500 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isGuest}
           onClick={onContribute}
         >
           <span>
             <span className="font-semibold">Contribute</span>
             <span className="ml-2 text-sm text-gray-400">
-              Add a question, set or domain
+              {isGuest ? 'Log in to contribute' : 'Add a question, set or domain'}
             </span>
           </span>
           <span className="text-gray-500">→</span>

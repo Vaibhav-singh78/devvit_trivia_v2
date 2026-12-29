@@ -321,4 +321,10 @@ export const keys = {
   submissionRecords: () => `mod:sub`,
   /** installation hash: hidden target key → '1' (filtered out of all reads) */
   hiddenTargets: () => `mod:hidden`,
+  /** installation hash: authored domainId → JSON Domain (user contributions, no TTL) */
+  authoredDomains: () => `a:domains`,
+  /** installation hash: authored setId → JSON QuestionSet (no TTL) */
+  authoredSets: () => `a:qsets`,
+  /** installation hash: authored questionIndex → JSON Question (no TTL) */
+  authoredQuestions: (setId: number) => `a:q:${setId}`,
 } as const;

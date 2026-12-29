@@ -1,6 +1,8 @@
 import { redis } from '@devvit/web/server';
 import type { Question } from '../../shared/schema';
 import { keys } from '../../shared/schema';
+import { getAuthoredQuestions } from './authored';
+import { mergeById } from './authoringRules';
 import { getHiddenTargets } from './moderation';
 import { questionTarget, setTarget } from './moderationRules';
 import { toQuestion } from './parse';
@@ -10,19 +12,13 @@ import { rdbms, RdbmsUnavailableError } from './source';
 export const QUESTION_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
 /**
- * Questions of one set ordered by `set_index`, cache-aside on `q:{setId}`.
- * Service failures and empty sets propagate as RdbmsUnavailableError
- * from the source ("No questions found").
+ * RDBMS-backed (or seed-fallback) questions of one set, cache-aside on
+ * `q:{setId}`. Returns [] when the base content service has no such set
+ * (e.g. a locally authored set) or is unavailable — callers merge the
+ * authored overlay and decide whether an empty result is an error.
  */
-export const getQuestions = async (setId: number): Promise<Question[]> => {
-  const hidden = await getHiddenTargets();
-  if (hidden.has(setTarget(setId))) {
-    throw new RdbmsUnavailableError('This question set is no longer available');
-  }
-  const isVisible = (question: Question): boolean =>
-    !hidden.has(questionTarget(setId, question.set_index));
+export const getBaseQuestions = async (setId: number): Promise<Question[]> => {
   const key = keys.questions(setId);
-
   const cached = await redis.hGetAll(key);
   const fields = Object.keys(cached);
   if (fields.length > 0) {
@@ -30,15 +26,21 @@ export const getQuestions = async (setId: number): Promise<Question[]> => {
       .map((field) => toQuestion(cached[field] ?? ''))
       .filter((question): question is Question => question !== null);
     if (parsed.length > 0) {
-      const visible = parsed
-        .filter(isVisible)
-        .sort((a, b) => a.set_index - b.set_index);
-      if (visible.length > 0) return visible;
-      throw new RdbmsUnavailableError('No questions found');
+      return parsed.sort((a, b) => a.set_index - b.set_index);
     }
   }
 
-  const fetched = await rdbms.fetchQuestions(setId);
+  let fetched: Awaited<ReturnType<typeof rdbms.fetchQuestions>>;
+  try {
+    fetched = await rdbms.fetchQuestions(setId);
+  } catch (error) {
+    if (error instanceof RdbmsUnavailableError) {
+      console.warn(`questions ${setId} unavailable from base content:`, error);
+      return [];
+    }
+    throw error;
+  }
+
   const backfill: Record<string, string> = {};
   for (const row of fetched) {
     backfill[String(row.question.set_index)] = JSON.stringify(row.question);
@@ -48,8 +50,28 @@ export const getQuestions = async (setId: number): Promise<Question[]> => {
     redis.expire(key, QUESTION_CACHE_TTL_SECONDS),
   ]);
 
-  const visible = fetched
+  return fetched
     .map((row) => row.question)
+    .sort((a, b) => a.set_index - b.set_index);
+};
+
+/**
+ * Questions of one set ordered by `set_index`: base content merged with the
+ * installation's authored questions, minus moderator-hidden rows.
+ */
+export const getQuestions = async (setId: number): Promise<Question[]> => {
+  const hidden = await getHiddenTargets();
+  if (hidden.has(setTarget(setId))) {
+    throw new RdbmsUnavailableError('This question set is no longer available');
+  }
+  const isVisible = (question: Question): boolean =>
+    !hidden.has(questionTarget(setId, question.set_index));
+
+  const [base, authored] = await Promise.all([
+    getBaseQuestions(setId),
+    getAuthoredQuestions(setId),
+  ]);
+  const visible = mergeById(base, authored, (question) => question.set_index)
     .filter(isVisible)
     .sort((a, b) => a.set_index - b.set_index);
   if (visible.length === 0) {

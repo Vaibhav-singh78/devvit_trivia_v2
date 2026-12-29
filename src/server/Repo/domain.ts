@@ -1,17 +1,21 @@
 import { redis } from '@devvit/web/server';
 import type { Domain } from '../../shared/schema';
 import { keys } from '../../shared/schema';
+import { getAuthoredDomains } from './authored';
+import { mergeById } from './authoringRules';
 import { getHiddenTargets } from './moderation';
 import { domainTarget } from './moderationRules';
 import { toDomain } from './parse';
 import { rdbms, RdbmsUnavailableError, getAPIparticulars } from './source';
 
 /**
- * Cache-aside on the `domains` collection hash (no TTL — small and stable).
- * `parentId` 0 = roots; deeper levels filter the same hash by `parent_id`
- * and fall back to `GET /domains?domain={parentId}` on a miss.
- * No children on a child query is a normal empty result; empty roots means
- * the content service has nothing to serve and fails init loudly.
+ * Base content comes from the `domains` collection hash (cache-aside, no TTL
+ * — small and stable) and is merged with this installation's authored
+ * domains, minus moderator-hidden rows. `parentId` 0 = roots; deeper levels
+ * filter the same hash by `parent_id` and fall back to
+ * `GET /domains?domain={parentId}` on a miss. No children on a child query
+ * is a normal empty result; empty roots (base + authored, after hiding)
+ * means there is nothing to serve and fails init loudly.
  */
 
 const resolveParentId = async (parentId: number | undefined): Promise<number> => {
@@ -31,36 +35,31 @@ export const getDomains = async (parentId?: number): Promise<Domain[]> => {
   const isVisible = (domain: Domain): boolean => !hidden.has(domainTarget(domain.id));
 
   const cached = await redis.hGetAll(key);
-  const cachedFields = Object.keys(cached);
-  if (cachedFields.length > 0) {
-    const parsed = cachedFields
-      .map((field) => toDomain(cached[field] ?? ''))
-      .filter((domain): domain is Domain => domain !== null)
-      .filter((domain) => domain.parent_id === targetParentId);
-    if (parsed.length > 0) {
-      return parsed
-        .filter(isVisible)
-        .sort((a, b) => a.id - b.id);
+  let base = Object.keys(cached)
+    .map((field) => toDomain(cached[field] ?? ''))
+    .filter((domain): domain is Domain => domain !== null)
+    .filter((domain) => domain.parent_id === targetParentId);
+
+  if (base.length === 0) {
+    const domains = await rdbms.fetchDomains(targetParentId);
+    if (domains.length > 0) {
+      const backfill: Record<string, string> = {};
+      for (const domain of domains) {
+        backfill[String(domain.id)] = JSON.stringify(domain);
+      }
+      await redis.hSet(key, backfill);
+      base = domains;
     }
   }
 
-  const domains = await rdbms.fetchDomains(targetParentId);
-  if (domains.length === 0) {
-    if (targetParentId === 0) {
-      throw new RdbmsUnavailableError('No domains available');
-    }
-    return [];
+  const authored = (await getAuthoredDomains()).filter(
+    (domain) => domain.parent_id === targetParentId
+  );
+  const merged = mergeById(base, authored, (domain) => domain.id).filter(isVisible);
+  if (merged.length === 0 && targetParentId === 0) {
+    throw new RdbmsUnavailableError('No domains available');
   }
-
-  const backfill: Record<string, string> = {};
-  for (const domain of domains) {
-    backfill[String(domain.id)] = JSON.stringify(domain);
-  }
-  await redis.hSet(key, backfill);
-
-  return domains
-    .filter(isVisible)
-    .sort((a, b) => a.id - b.id);
+  return merged.sort((a, b) => a.id - b.id);
 };
 
 /** Full domain tree (breadth-first from the roots), sorted by id. */

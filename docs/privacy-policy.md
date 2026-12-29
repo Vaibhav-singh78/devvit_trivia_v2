@@ -1,6 +1,6 @@
 # Privacy Policy — chronicle-shift
 
-**Effective date:** December 27, 2026
+**Effective date:** December 30, 2026
 
 ## Overview
 
@@ -19,8 +19,9 @@ information the App handles when you play it.
 3. **Contributions** — if you submit a quiz question, set, or category through
    the Contribute screen, your submission is published as a **public comment
    from your Reddit account** on the App post (visible to everyone and
-   deletable by you) and is stored in our content service on Supabase. Please
-   do not include personal information in submissions.
+   deletable by you) and is stored in Reddit's Devvit Redis for the
+   subreddit where the App is installed (not in our Supabase content
+   service). Please do not include personal information in submissions.
 
 ## Information we send to third parties
 
@@ -42,9 +43,9 @@ information the App handles when you play it.
 
 ## Data storage and retention
 
-- All gameplay data resides in Reddit's infrastructure for as long as the App
-  is installed in the relevant subreddit. Removing the App may remove or
-  orphan this data.
+- All gameplay data and user-contributed content reside in Reddit's
+  infrastructure for as long as the App is installed in the relevant
+  subreddit. Removing the App may remove or orphan this data.
 - We do not operate any separate database containing your personal information.
 
 ## Children's privacy

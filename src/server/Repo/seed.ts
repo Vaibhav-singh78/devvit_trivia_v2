@@ -76,6 +76,9 @@ export const seedDailyAdhocSet: AdhocSet = {
 const DAY_SECONDS = 24 * 60 * 60;
 const NOW = Math.floor(Date.now() / 1000);
 
+/** Reference time of `seedQuestions[].added_at` — rebased when seeding daily refs. */
+export const SEED_REFERENCE_NOW = NOW;
+
 /** Wraps a question with its RDBMS `added_at` (epoch s) for the daily window. */
 const added = (daysAgo: number, question: Question): FetchedQuestion => ({
   question,

@@ -17,6 +17,7 @@
     "../src/server/Repo/stats.ts",
     "../src/server/Repo/ugc.ts",
     "../src/server/Repo/moderationRules.ts",
+    "../src/server/Repo/authoringRules.ts",
     "../src/server/routes/validation.ts",
     "../src/server/routes/rateLimit.ts",
     "../src/client/lib/media.ts"

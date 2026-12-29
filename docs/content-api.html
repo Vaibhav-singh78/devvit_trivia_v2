@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Content API — chronicle-shift</title>
+    <meta
+      name="description"
+      content="Content API reference for chronicle-shift, a quiz game for Reddit built on Devvit."
+    />
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #171a21;
+        --border: #262b36;
+        --text: #e8ebf0;
+        --muted: #9aa3b2;
+        --accent: #ff4500;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .wrap {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      header {
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 17, 21, 0.9);
+        position: sticky;
+        top: 0;
+        backdrop-filter: blur(8px);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 60px;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 18px;
+        font-size: 0.92rem;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+      }
+
+      .nav-links a:hover,
+      .nav-links a[aria-current='page'] {
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      main {
+        padding: 44px 0 56px;
+      }
+
+      h1 {
+        font-size: clamp(1.8rem, 4.5vw, 2.4rem);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        margin: 0 0 8px;
+      }
+
+      .effective {
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin: 0 0 32px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        margin-bottom: 18px;
+        overflow-x: auto;
+      }
+
+      h2 {
+        font-size: 1.12rem;
+        letter-spacing: -0.01em;
+        margin: 0 0 10px;
+      }
+
+      h3 {
+        font-size: 0.98rem;
+        margin: 18px 0 8px;
+      }
+
+      p {
+        margin: 0 0 12px;
+      }
+
+      p:last-child,
+      ul:last-child,
+      ol:last-child,
+      table:last-child,
+      pre:last-child {
+        margin-bottom: 0;
+      }
+
+      ul,
+      ol {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      code {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        padding: 1px 5px;
+        font-size: 0.88em;
+      }
+
+      pre {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+
+      pre code {
+        background: none;
+        border: none;
+        padding: 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        margin: 0 0 12px;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 24px 0 40px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 8px;
+      }
+
+      @media (max-width: 560px) {
+        .nav-links {
+          gap: 12px;
+          font-size: 0.86rem;
+        }
+
+        .card {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a class="brand" href="./">chronicle-shift</a>
+        <nav class="nav-links" aria-label="Site links">
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms</a>
+          <a href="content-api.html" aria-current="page">Content API</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <h1>Content API — chronicle-shift</h1>
+      <p class="effective">
+        Reference for the quiz-content API consumed by the chronicle-shift
+        Devvit app server.
+      </p>
+
+      <section class="card">
+        <h2>Overview</h2>
+        <ul>
+          <li>
+            <strong>Base URL:</strong>
+            <code
+              >https://gqeavtismavgozppqxpi.supabase.co/functions/v1/smooth-endpoint/rdbms-api</code
+            >
+          </li>
+          <li>
+            <strong>Host:</strong>
+            <code>gqeavtismavgozppqxpi.supabase.co</code> (Supabase Edge
+            Functions and Storage)
+          </li>
+          <li><strong>Format:</strong> JSON, UTF-8; epoch seconds (UTC)</li>
+          <li>
+            <strong>Method:</strong> <code>GET</code> only (read-only service)
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Authentication</h2>
+        <p>Every request carries two headers:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Header</th>
+              <th>Value</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Authorization</code></td>
+              <td><code>Bearer &lt;rdbmsApiToken&gt;</code></td>
+              <td>
+                Shared server-side token (header only, never a query
+                parameter)
+              </td>
+            </tr>
+            <tr>
+              <td><code>apikey</code></td>
+              <td><code>&lt;publishableKey&gt;</code></td>
+              <td>Supabase publishable key</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Both values are configured as server-side Devvit app settings and are
+          never exposed to the webview. Requests without a valid token receive
+          <code>401</code>.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Data handling</h2>
+        <ul>
+          <li>
+            The API serves <strong>shared quiz content only</strong>: domains,
+            question sets and questions — the same library for every subreddit
+            installation.
+          </li>
+          <li>
+            <strong>No user data is sent.</strong> Requests contain only
+            numeric content ids; no Reddit username, user id, gameplay data or
+            answers are ever transmitted to this host.
+          </li>
+          <li>
+            User contributions (Contribute flow) are <strong>not</strong> sent
+            to this API — they are stored in each installation's Devvit Redis
+            and merged by the app server. See the
+            <a href="privacy-policy.html">Privacy Policy</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Endpoints</h2>
+
+        <h3>1. <code>GET /domains?domain={parentId}</code></h3>
+        <p>
+          Child domains of <code>parentId</code> (<code>?domain=0</code> returns
+          root domains). Empty result is <code>[]</code>, never <code>404</code>.
+          There is no list-all endpoint; walk the tree from <code>0</code>.
+        </p>
+        <pre><code>[
+  {
+    "id": 1,
+    "parent_id": 0,
+    "image_url": "/domains/history.png",
+    "title": "History",
+    "desc": "Events, civilizations and people that shaped the world."
+  }
+]</code></pre>
+
+        <h3>2. <code>GET /question-sets?domain={domainId}</code></h3>
+        <p>
+          Question sets belonging to <code>domainId</code> (empty result is
+          <code>[]</code>).
+        </p>
+        <pre><code>[
+  {
+    "set_id": 1,
+    "domain_id": 1,
+    "no_of_question": 5,
+    "title": "Ancient Civilizations",
+    "image_url": "/sets/ancient.png",
+    "desc": "Test your knowledge of the ancient world."
+  }
+]</code></pre>
+
+        <h3>3. <code>GET /question-sets/{setId}</code></h3>
+        <p>
+          A single question set object, or <code>404</code> if the id is
+          unknown.
+        </p>
+
+        <h3>4. <code>GET /question-sets/{setId}/questions</code></h3>
+        <p>
+          Question rows of a set. Only sets with at least one question are
+          exposed; <code>set_index</code> is the 0-based position within the
+          set.
+        </p>
+        <pre><code>[
+  {
+    "question": "Which ancient city was buried by the eruption of Mount Vesuvius in 79 AD?",
+    "options": ["Pompeii", "Carthage", "Sparta", "Athens"],
+    "correct_answer": "Pompeii",
+    "image_url": "",
+    "timeout_seconds": 30,
+    "set_index": 0,
+    "level": 1,
+    "added_at": 1766476800
+  }
+]</code></pre>
+        <p>
+          <code>timeout_seconds: 0</code> means untimed; <code>level</code> is
+          <code>1–10</code>; <code>added_at</code> is immutable and drives the
+          10-day Daily Mix window.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Images (Supabase Storage)</h2>
+        <p>
+          Quiz images are served from the public bucket
+          <code>chronicle-images</code> on the same host:
+        </p>
+        <pre><code>GET https://gqeavtismavgozppqxpi.supabase.co/storage/v1/object/public/chronicle-images/{path}</code></pre>
+        <p>
+          The Devvit webview never calls this URL directly (its CSP blocks
+          external image loads); the app server proxies bucket objects through
+          its own same-origin route
+          <code>GET /api/images?path={path}</code>
+          (<code>png/jpg/jpeg/webp/gif</code>, max 2 MB).
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Errors</h2>
+        <p>
+          Errors return JSON:
+          <code>{ "status": "error", "message": "..." }</code>.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>401</code></td>
+              <td>
+                Missing/invalid <code>Authorization</code> header (server
+                configuration problem)
+              </td>
+            </tr>
+            <tr>
+              <td><code>400</code></td>
+              <td>Validation failure / bad request parameters</td>
+            </tr>
+            <tr>
+              <td><code>404</code></td>
+              <td>
+                Unknown content id (<code>GET /question-sets/{setId}</code> maps
+                this to "not found")
+              </td>
+            </tr>
+            <tr>
+              <td><code>405</code></td>
+              <td>Non-<code>GET</code> method (the API is read-only)</td>
+            </tr>
+            <tr>
+              <td><code>500</code></td>
+              <td>Service error</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The app server treats any non-2xx, network error or timeout as
+          "content service unavailable" and falls back to its bundled seed
+          content so gameplay continues.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Usage</h2>
+        <p>
+          The API is called only by the chronicle-shift Devvit server to
+          populate per-installation read caches: metadata (domains, sets) is
+          refreshed every 12 hours and a set's questions are cached for 24
+          hours. See the app README for the Fetch Domains declaration and the
+          <a href="terms-and-conditions.html">Terms &amp; Conditions</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>chronicle-shift — a quiz game for Reddit, built on Devvit.</p>
+        <div class="footer-links">
+          <a href="./">Home</a>
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms &amp; Conditions</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

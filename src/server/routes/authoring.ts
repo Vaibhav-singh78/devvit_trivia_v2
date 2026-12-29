@@ -274,6 +274,7 @@ authoring.post('/question', authorBodyLimit, async (c) => {
         setTitle: set.title,
         question: body.question.trim(),
         options: body.options,
+        correct: body.correct,
       })
     );
     if (!published) {

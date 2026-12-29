@@ -17,6 +17,7 @@ export type QuestionSubmission = {
   setTitle: string | null;
   question: string;
   options: string[];
+  correct: string;
 };
 
 const attribution = (username: string | null): string =>
@@ -55,5 +56,6 @@ export const formatQuestionSubmission = (input: QuestionSubmission): string => {
   input.options.forEach((option, index) => {
     lines.push(`${String.fromCharCode(65 + index)}. ${option}`);
   });
+  lines.push('', `Correct answer: >!${input.correct}!<`);
   return lines.join('\n');
 };

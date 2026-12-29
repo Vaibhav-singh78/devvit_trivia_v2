@@ -6,12 +6,13 @@ import {
   formatSetSubmission,
 } from './ugc.ts';
 
-test('formatQuestionSubmission attributes the author without revealing the answer', () => {
+test('formatQuestionSubmission attributes the author and spoils the answer', () => {
   const text = formatQuestionSubmission({
     username: 'alice',
     setTitle: 'Wars',
     question: 'Which year?',
     options: ['1914', '1939'],
+    correct: '1939',
   });
   assert.equal(
     text,
@@ -24,6 +25,8 @@ test('formatQuestionSubmission attributes the author without revealing the answe
       '',
       'A. 1914',
       'B. 1939',
+      '',
+      'Correct answer: >!1939!<',
     ].join('\n')
   );
 });
@@ -34,10 +37,21 @@ test('formatQuestionSubmission omits attribution and set when absent', () => {
     setTitle: null,
     question: 'Q?',
     options: ['A', 'B', 'C'],
+    correct: 'B',
   });
   assert.equal(
     text,
-    ['**New quiz question**', '', 'Q?', '', 'A. A', 'B. B', 'C. C'].join('\n')
+    [
+      '**New quiz question**',
+      '',
+      'Q?',
+      '',
+      'A. A',
+      'B. B',
+      'C. C',
+      '',
+      'Correct answer: >!B!<',
+    ].join('\n')
   );
 });
 

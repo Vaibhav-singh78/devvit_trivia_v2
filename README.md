@@ -53,7 +53,7 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   16 KB body limit. Each submission is **first published as a public comment
   authored by the submitting user** on the post (User Actions: `runAs: 'USER'`,
   `permissions.reddit.asUser: ["SUBMIT_COMMENT"]` in `devvit.json`) with
-  `u/<username>` attribution and the correct answer in a spoiler — so user
+  `u/<username>` attribution — so user
   content lives on a reportable Reddit surface and the user can delete it.
   Nothing is saved if that comment cannot be posted. Once write endpoints
   exist on the content service, set `CHRONICLE_LOCAL_AUTHORING=false` (or run

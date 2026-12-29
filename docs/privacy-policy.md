@@ -16,6 +16,11 @@ information the App handles when you play it.
 2. **Gameplay data** — your answers, scores, streaks, completed question sets,
    and leaderboard rank. This is stored on Reddit's own servers (Devvit Redis)
    and is scoped to the subreddit where the App is installed.
+3. **Contributions** — if you submit a quiz question, set, or category through
+   the Contribute screen, your submission is published as a **public comment
+   from your Reddit account** on the App post (visible to everyone and
+   deletable by you) and is stored in our content service on Supabase. Please
+   do not include personal information in submissions.
 
 ## Information we send to third parties
 

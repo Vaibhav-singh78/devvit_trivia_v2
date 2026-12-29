@@ -212,7 +212,9 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
           row.set_id === setId ? { ...row, no_of_question: response.no_of_question } : row
         )
       );
-      setSuccess(`Question added to “${label}” — it's playable right away.`);
+      setSuccess(
+        `Question added to “${label}” — playable right away and posted as your public comment.`
+      );
       setPlayable({ setId, label });
       setQuestionText('');
       setOptions(['', '', '', '']);
@@ -235,6 +237,11 @@ export const AuthorScreen = ({ init, onBack, onPlaySet }: AuthorScreenProps) => 
       </header>
 
       <main className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <p className="rounded-lg border border-gray-700 bg-gray-800/40 px-3 py-2 text-xs text-gray-400">
+          Every submission is posted publicly as a comment from your Reddit account on
+          this post, so other players can see and report it. Don&apos;t include
+          personal information.
+        </p>
         {error !== null && (
           <p className="rounded-lg border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-400">
             {error}

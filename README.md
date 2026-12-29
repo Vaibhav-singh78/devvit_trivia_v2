@@ -50,9 +50,14 @@ via `.env` — copy `.env.example`) → Devvit app settings (production):
   `CHRONICLE_LOCAL_AUTHORING=true` in the server environment.
 - **Authoring**: `POST /api/authoring/{domain,set,question}` validates input,
   applies a per-user rate limit (20 writes/min, per serverless instance) and a
-  16 KB body limit. Once write endpoints exist on the content service, set
-  `CHRONICLE_LOCAL_AUTHORING=false` (or run in production) so writes persist
-  there instead of local Redis.
+  16 KB body limit. Each submission is **first published as a public comment
+  authored by the submitting user** on the post (User Actions: `runAs: 'USER'`,
+  `permissions.reddit.asUser: ["SUBMIT_COMMENT"]` in `devvit.json`) with
+  `u/<username>` attribution and the correct answer in a spoiler — so user
+  content lives on a reportable Reddit surface and the user can delete it.
+  Nothing is saved if that comment cannot be posted. Once write endpoints
+  exist on the content service, set `CHRONICLE_LOCAL_AUTHORING=false` (or run
+  in production) so writes persist there instead of local Redis.
 
 ## Data & scaling
 

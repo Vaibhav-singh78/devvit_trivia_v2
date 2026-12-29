@@ -36,8 +36,11 @@ The App may let you submit questions or categories ("Contribute"). By
 submitting content you confirm that it does not infringe any third-party
 rights and is not unlawful or abusive. You grant us a non-exclusive,
 royalty-free license to store, display, and use that content within the App.
-We and subreddit moderators may review, reject, or remove any submitted
-content at our sole discretion, without notice.
+Each submission is also posted publicly as a comment from your own Reddit
+account on the App post so that it is visible to everyone and can be reported
+through Reddit's standard tools. We and subreddit moderators may review,
+reject, or remove any submitted content at our sole discretion, without
+notice.
 
 ## 6. Quiz content accuracy
 

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { context } from '@devvit/web/server';
+import { context, reddit } from '@devvit/web/server';
 import type {
   AuthorDomainResponse,
   AuthorQuestionResponse,
@@ -11,6 +11,11 @@ import { createDomain, createQuestion, createQuestionSet } from '../Repo/authori
 import { getAllDomains } from '../Repo/domain';
 import { getQuestionSet } from '../Repo/qset';
 import { RdbmsUnavailableError } from '../Repo/source';
+import {
+  formatDomainSubmission,
+  formatQuestionSubmission,
+  formatSetSubmission,
+} from '../Repo/ugc';
 import { createRateLimiter } from './rateLimit';
 import {
   isCreateDomainRequest,
@@ -44,6 +49,36 @@ const rateLimitError = (): ErrorResponse | null => {
     message: `Too many submissions — try again in ${result.retryAfterSeconds}s`,
   };
 };
+
+const currentUsername = (): string | null => {
+  const username = context.username;
+  return username !== undefined && username !== '' ? username : null;
+};
+
+/**
+ * Every submitted item must exist on a reportable Reddit surface first: it is
+ * posted as a comment authored by the submitting user (User Actions,
+ * runAs: 'USER') on the app post. If that fails, nothing is saved.
+ */
+const publishSubmission = async (text: string): Promise<boolean> => {
+  const postId = context.postId;
+  if (postId === undefined) {
+    console.error('API Author Publish Error: postId missing from context');
+    return false;
+  }
+  try {
+    await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+    return true;
+  } catch (error) {
+    console.error('API Author Publish Error:', error);
+    return false;
+  }
+};
+
+const publishFailed = (): ErrorResponse => ({
+  status: 'error',
+  message: 'Could not publish your submission as a comment — please try again',
+});
 
 export const authoring = new Hono();
 
@@ -102,14 +137,28 @@ authoring.post('/domain', authorBodyLimit, async (c) => {
   }
 
   try {
+    let parentTitle: string | null = null;
     if (body.parent_id !== 0) {
       const domains = await getAllDomains();
-      if (!domains.some((domain) => domain.id === body.parent_id)) {
+      const parent = domains.find((row) => row.id === body.parent_id);
+      if (parent === undefined) {
         return c.json<ErrorResponse>(
           { status: 'error', message: `Unknown parent domain ${body.parent_id}` },
           400
         );
       }
+      parentTitle = parent.title;
+    }
+    const published = await publishSubmission(
+      formatDomainSubmission({
+        username: currentUsername(),
+        title: body.title.trim(),
+        desc: body.desc.trim(),
+        parentTitle,
+      })
+    );
+    if (!published) {
+      return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const domain = await createDomain({
       parent_id: body.parent_id,
@@ -153,11 +202,23 @@ authoring.post('/set', authorBodyLimit, async (c) => {
 
   try {
     const domains = await getAllDomains();
-    if (!domains.some((domain) => domain.id === body.domain_id)) {
+    const domain = domains.find((row) => row.id === body.domain_id);
+    if (domain === undefined) {
       return c.json<ErrorResponse>(
         { status: 'error', message: `Unknown domain ${body.domain_id}` },
         400
       );
+    }
+    const published = await publishSubmission(
+      formatSetSubmission({
+        username: currentUsername(),
+        title: body.title.trim(),
+        desc: body.desc.trim(),
+        domainTitle: domain.title,
+      })
+    );
+    if (!published) {
+      return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const set = await createQuestionSet({
       domain_id: body.domain_id,
@@ -206,6 +267,18 @@ authoring.post('/question', authorBodyLimit, async (c) => {
         { status: 'error', message: `Unknown question set ${body.setId}` },
         400
       );
+    }
+    const published = await publishSubmission(
+      formatQuestionSubmission({
+        username: currentUsername(),
+        setTitle: set.title,
+        question: body.question.trim(),
+        options: body.options,
+        correct: body.correct,
+      })
+    );
+    if (!published) {
+      return c.json<ErrorResponse>(publishFailed(), 502);
     }
     const saved = await createQuestion(body.setId, {
       question: body.question.trim(),

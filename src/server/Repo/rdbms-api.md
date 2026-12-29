@@ -39,9 +39,10 @@ app field mapping (`options` + `correct_answer` → `encodeAnswer`). Writes
 (`save*`) throw `RdbmsUnavailableError("…not supported yet")` until §5–7 exist
 — only the error message changes when they land.
 
-- **Config**: `RDBMS_API_BASE` / `RDBMS_API_TOKEN` env (playtest only) →
-  `rdbmsApiBase` / `rdbmsApiToken` app settings (production). Token is set
-  with `npx devvit settings set rdbmsApiToken`.
+- **Config**: `rdbmsApiBase` / `rdbmsApiToken` app settings (production)
+  → `RDBMS_API_BASE` / `RDBMS_API_TOKEN` env (playtest-only fallback, ignored
+  when `NODE_ENV=production`). Token is set with
+  `npx devvit settings set rdbmsApiToken`.
 - **Allow-list**: Devvit server `fetch()` only reaches domains listed in
   `permissions.http.domains` in `devvit.json`. The service host
   (`<PROJECT_REF>.supabase.co`) is listed there.

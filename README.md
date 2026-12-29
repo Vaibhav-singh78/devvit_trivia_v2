@@ -25,8 +25,9 @@ per-installation leaderboard, plus a Contribute flow for user-authored content.
 
 ## Configuration
 
-The app reads four server-side values, in order: process env (playtesting only,
-via `.env` — copy `.env.example`) → Devvit app settings (production):
+The app reads four server-side values, in order: Devvit app settings
+(production) → process env (playtesting-only fallback, ignored when
+`NODE_ENV=production`; via `.env` — copy `.env.example`):
 
 | Setting | Secret | Purpose |
 | --- | --- | --- |

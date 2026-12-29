@@ -1,7 +1,7 @@
 import { settings } from '@devvit/web/server';
 import type { Domain, FetchedQuestion, QuestionSet } from '../../shared/schema';
 import { encodeAnswer } from '../../shared/schema';
-import { seedReadFallbackEnabled } from './flags';
+import { isProduction, seedReadFallbackEnabled } from './flags';
 import { seedDomains, seedQuestions, seedQuestionSets } from './seed';
 
 /**
@@ -9,8 +9,9 @@ import { seedDomains, seedQuestions, seedQuestionSets } from './seed';
  * (caller reference: DEVVIT_API.md, contract: rdbms-api.md).
  *
  * Configuration resolves in order:
- *   1. process.env.RDBMS_API_BASE / RDBMS_API_TOKEN (playtest only, per Devvit docs)
- *   2. the rdbmsApiBase / rdbmsApiToken app settings (production)
+ *   1. the rdbmsApiBase / rdbmsApiToken app settings (production)
+ *   2. process.env.RDBMS_API_BASE / RDBMS_API_TOKEN (playtest-only fallback,
+ *      ignored when NODE_ENV=production)
  *
  * Error classification (DEVVIT_API.md §6): 401 → config problem (logged
  * distinctly), 400/404/405 → caller bug, network/500 → RdbmsUnavailableError.
@@ -73,11 +74,12 @@ const resolveConfig = async (
   envKey: string,
   settingKey: string
 ): Promise<string | undefined> => {
+  const value = await settings.get<string>(settingKey);
+  if (value !== undefined && value !== '') return value;
+  if (isProduction()) return undefined;
   const fromEnv =
     typeof process !== 'undefined' ? process.env[envKey] : undefined;
-  if (fromEnv !== undefined && fromEnv !== '') return fromEnv;
-  const value = await settings.get<string>(settingKey);
-  return value !== undefined && value !== '' ? value : undefined;
+  return fromEnv !== undefined && fromEnv !== '' ? fromEnv : undefined;
 };
 
 const getBaseUrl = async (): Promise<string> => {

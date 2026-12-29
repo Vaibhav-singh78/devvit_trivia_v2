@@ -4,7 +4,8 @@ const envValue = (key: string): string | undefined =>
 const isTrue = (value: string | undefined): boolean =>
   value === 'true' || value === '1';
 
-const isProduction = (): boolean => envValue('NODE_ENV') === 'production';
+export const isProduction = (): boolean =>
+  envValue('NODE_ENV') === 'production';
 
 /**
  * Seed-data fallback for reads when the content service is unreachable.
